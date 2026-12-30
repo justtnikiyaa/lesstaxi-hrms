@@ -1,0 +1,36 @@
+import { Router } from 'express';
+import {
+  activateEmployee,
+  createEmployee,
+  deactivateEmployee,
+  getEmployeeById,
+  listEmployees,
+  updateEmployee,
+} from '../controllers/employee.controller';
+import { authenticate, requirePasswordChanged, requireRole } from '../middleware/auth';
+import { validate } from '../middleware/validate';
+import {
+  createEmployeeSchema,
+  employeeIdParamSchema,
+  listEmployeesQuerySchema,
+  updateEmployeeSchema,
+} from '../validators/employee.validator';
+
+const router = Router();
+
+// Every employee management endpoint is restricted to authenticated admins.
+router.use(authenticate, requirePasswordChanged, requireRole('admin'));
+
+router.post('/', validate(createEmployeeSchema), createEmployee);
+router.get('/', validate(listEmployeesQuerySchema, 'query'), listEmployees);
+router.get('/:id', validate(employeeIdParamSchema, 'params'), getEmployeeById);
+router.put(
+  '/:id',
+  validate(employeeIdParamSchema, 'params'),
+  validate(updateEmployeeSchema),
+  updateEmployee,
+);
+router.patch('/:id/deactivate', validate(employeeIdParamSchema, 'params'), deactivateEmployee);
+router.patch('/:id/activate', validate(employeeIdParamSchema, 'params'), activateEmployee);
+
+export default router;
