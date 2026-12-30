@@ -1,7 +1,13 @@
 import { NextFunction, Request, Response } from 'express';
 import { Attendance } from '../models';
 import { AppError } from '../utils/AppError';
-import { formatAttendanceRecord, getDateKey } from '../utils/attendance';
+import {
+  formatAttendanceRecord,
+  getDateKey,
+  getMonthDateRange,
+  minutesToHours,
+} from '../utils/attendance';
+import { AttendanceHistoryQuery } from '../validators/attendance.validator';
 
 export async function checkIn(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -95,6 +101,79 @@ export async function checkOut(req: Request, res: Response, next: NextFunction):
         message: 'Checked out successfully',
         session: closedSession,
         attendance: formatted,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getTodayAttendance(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    if (!req.user) {
+      throw new AppError('Authentication required', 401, 'UNAUTHORIZED');
+    }
+
+    const today = getDateKey(new Date());
+    const attendance = await Attendance.findOne({ userId: req.user.userId, date: today });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        attendance: formatAttendanceRecord(attendance, today),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getAttendanceHistory(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    if (!req.user) {
+      throw new AppError('Authentication required', 401, 'UNAUTHORIZED');
+    }
+
+    const { startDate, endDate, month, limit } = req.query as unknown as AttendanceHistoryQuery;
+
+    // Always scope strictly to the authenticated employee's own userId.
+    const filter: Record<string, unknown> = { userId: req.user.userId };
+    const dateRange: Record<string, string> = {};
+
+    if (month) {
+      const range = getMonthDateRange(month);
+      dateRange.$gte = range.startDate;
+      dateRange.$lte = range.endDate;
+    } else {
+      if (startDate) dateRange.$gte = startDate;
+      if (endDate) dateRange.$lte = endDate;
+    }
+
+    if (Object.keys(dateRange).length > 0) {
+      filter.date = dateRange;
+    }
+
+    const docs = await Attendance.find(filter).sort({ date: -1 }).limit(limit);
+    const records = docs.map((doc) => formatAttendanceRecord(doc, doc.date));
+    const totalMinutes = records.reduce((sum, r) => sum + r.totalMinutes, 0);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        records,
+        summary: {
+          totalDays: records.length,
+          totalMinutes,
+          totalHours: minutesToHours(totalMinutes),
+        },
       },
     });
   } catch (err) {
