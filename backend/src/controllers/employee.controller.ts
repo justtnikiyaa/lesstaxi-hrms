@@ -1,0 +1,114 @@
+import { NextFunction, Request, Response } from 'express';
+import { User } from '../models';
+import { AppError } from '../utils/AppError';
+import { hashPassword } from '../utils/password';
+import { generateTempPassword } from '../utils/tempPassword';
+import { CreateEmployeeInput, ListEmployeesQuery } from '../validators/employee.validator';
+
+function formatEmployee(user: {
+  _id: { toString(): string };
+  employeeId: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  department: string;
+  designation: string;
+  role: string;
+  mustChangePassword: boolean;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}) {
+  return {
+    id: user._id.toString(),
+    employeeId: user.employeeId,
+    fullName: user.fullName,
+    email: user.email,
+    phone: user.phone,
+    department: user.department,
+    designation: user.designation,
+    role: user.role,
+    mustChangePassword: user.mustChangePassword,
+    isActive: user.isActive,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  };
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export async function createEmployee(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const { fullName, email, phone, department, designation } = req.body as CreateEmployeeInput;
+
+    const existing = await User.findOne({ email });
+    if (existing) {
+      throw new AppError('An account with this email already exists', 409, 'DUPLICATE_EMAIL');
+    }
+
+    const temporaryPassword = generateTempPassword(10);
+    const passwordHash = await hashPassword(temporaryPassword);
+
+    const employee = await User.create({
+      fullName,
+      email,
+      phone,
+      department,
+      designation,
+      role: 'employee',
+      passwordHash,
+      mustChangePassword: true,
+      isActive: true,
+    });
+
+    res.status(201).json({
+      success: true,
+      data: {
+        employee: formatEmployee(employee),
+        temporaryPassword,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listEmployees(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const { search, status } = req.query as unknown as ListEmployeesQuery;
+
+    const filter: Record<string, unknown> = { role: 'employee' };
+
+    if (status === 'active') {
+      filter.isActive = true;
+    } else if (status === 'inactive') {
+      filter.isActive = false;
+    }
+
+    if (search && search.length > 0) {
+      filter.fullName = { $regex: escapeRegex(search), $options: 'i' };
+    }
+
+    const employees = await User.find(filter).sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        employees: employees.map(formatEmployee),
+        total: employees.length,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}

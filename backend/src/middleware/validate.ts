@@ -15,7 +15,17 @@ export function validate(schema: ZodType, part: RequestPart = 'body') {
       next(result.error);
       return;
     }
-    (req as unknown as Record<RequestPart, unknown>)[part] = result.data;
+    if (part === 'query') {
+      // Express 5 exposes req.query as a read-only getter on the prototype.
+      Object.defineProperty(req, 'query', {
+        value: result.data,
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      });
+    } else {
+      (req as unknown as Record<RequestPart, unknown>)[part] = result.data;
+    }
     next();
   };
 }
