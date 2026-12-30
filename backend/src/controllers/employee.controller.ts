@@ -3,7 +3,11 @@ import { User } from '../models';
 import { AppError } from '../utils/AppError';
 import { hashPassword } from '../utils/password';
 import { generateTempPassword } from '../utils/tempPassword';
-import { CreateEmployeeInput, ListEmployeesQuery } from '../validators/employee.validator';
+import {
+  CreateEmployeeInput,
+  ListEmployeesQuery,
+  UpdateEmployeeInput,
+} from '../validators/employee.validator';
 
 function formatEmployee(user: {
   _id: { toString(): string };
@@ -106,6 +110,67 @@ export async function listEmployees(
       data: {
         employees: employees.map(formatEmployee),
         total: employees.length,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getEmployeeById(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const employee = await User.findOne({ _id: req.params.id, role: 'employee' });
+    if (!employee) {
+      throw new AppError('Employee not found', 404, 'EMPLOYEE_NOT_FOUND');
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        employee: formatEmployee(employee),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateEmployee(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const updates = req.body as UpdateEmployeeInput;
+
+    const employee = await User.findOne({ _id: req.params.id, role: 'employee' });
+    if (!employee) {
+      throw new AppError('Employee not found', 404, 'EMPLOYEE_NOT_FOUND');
+    }
+
+    if (updates.email && updates.email !== employee.email) {
+      const existing = await User.findOne({ email: updates.email, _id: { $ne: employee._id } });
+      if (existing) {
+        throw new AppError('An account with this email already exists', 409, 'DUPLICATE_EMAIL');
+      }
+      employee.email = updates.email;
+    }
+
+    if (updates.fullName !== undefined) employee.fullName = updates.fullName;
+    if (updates.phone !== undefined) employee.phone = updates.phone;
+    if (updates.department !== undefined) employee.department = updates.department;
+    if (updates.designation !== undefined) employee.designation = updates.designation;
+
+    await employee.save();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        employee: formatEmployee(employee),
       },
     });
   } catch (err) {
