@@ -177,3 +177,63 @@ export async function updateEmployee(
     next(err);
   }
 }
+
+export async function deactivateEmployee(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const employee = await User.findOne({ _id: req.params.id, role: 'employee' });
+    if (!employee) {
+      throw new AppError('Employee not found', 404, 'EMPLOYEE_NOT_FOUND');
+    }
+
+    if (!employee.isActive) {
+      throw new AppError('Employee is already deactivated', 400, 'ALREADY_DEACTIVATED');
+    }
+
+    employee.isActive = false;
+    await employee.save();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        message: 'Employee deactivated successfully',
+        employee: formatEmployee(employee),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function activateEmployee(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const employee = await User.findOne({ _id: req.params.id, role: 'employee' });
+    if (!employee) {
+      throw new AppError('Employee not found', 404, 'EMPLOYEE_NOT_FOUND');
+    }
+
+    if (employee.isActive) {
+      throw new AppError('Employee is already active', 400, 'ALREADY_ACTIVE');
+    }
+
+    employee.isActive = true;
+    await employee.save();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        message: 'Employee reactivated successfully',
+        employee: formatEmployee(employee),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
