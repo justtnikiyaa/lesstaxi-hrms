@@ -1,0 +1,259 @@
+# LessTaxi HRMS — Mini HR & Attendance Management System
+
+A full-stack HR & Attendance Management System built for **LessTaxi**, featuring role-based Admin and Employee portals, secure JWT + httpOnly cookie BFF authentication, forced first-login password reset, multi-session daily check-in/check-out tracking, and monthly working-hours reporting with CSV export.
+
+---
+
+## Features
+
+### Authentication & Security
+- **JWT + httpOnly Cookie BFF Architecture**: Next.js Route Handlers proxy authenticated calls to the Express API using `httpOnly` (`hrms_token`, `hrms_must_change`) cookies so tokens are never exposed to client-side JavaScript.
+- **Role-Based Access Control (RBAC)**: Strict route protection in both Express middleware (`authenticate`, `requireRole`, `requirePasswordChanged`) and Next.js proxy middleware (`src/proxy.ts`).
+- **Forced First-Login Password Change**: Newly created employees receive a one-time random temporary password and are required to change it before accessing the Employee portal.
+- **Account Activation / Deactivation**: Deactivated employees are immediately blocked from signing in or making API requests while preserving historical attendance records.
+- **Password & Input Hardening**: `bcryptjs` (10 salt rounds), `helmet`, trimmed multi-origin CORS, and Zod request validation across all endpoints.
+
+### Admin Portal (`/admin/*`)
+- **Employee Directory (`/admin/dashboard`)**: Summary metrics, debounced search by name, active/inactive status filters, and quick actions (View, Edit, Deactivate/Activate).
+- **Employee Onboarding (`/admin/employees/new`)**: Auto-generates immutable sequential IDs (`EMP0001`, `EMP0002`, ...) and a 10-character temporary password displayed once in a copyable banner.
+- **Employee Profile & Editing (`/admin/employees/[id]`, `/admin/employees/[id]/edit`)**: Full profile overview, status management, and direct link to that employee's monthly attendance report.
+- **Monthly Attendance Reports (`/admin/reports`)**: Select any employee (including deactivated employees for historical audits), month, and year to view daily check-in/check-out sessions, open-session warnings, daily/monthly total hours, and one-click **CSV export**.
+
+### Employee Portal (`/employee/dashboard`)
+- **Live Daily Check-In / Check-Out**: Server-timestamped check-in and check-out with a live clock, active session elapsed timer, and support for multiple sessions per day.
+- **Today's Sessions**: Real-time breakdown of all sessions recorded today with durations.
+- **Attendance History**: Filter personal attendance records by **Month/Year** or custom **Date Range** with period totals.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| --- | --- |
+| **Backend (`/backend`)** | Node.js (18+), Express 5, TypeScript, MongoDB Atlas, Mongoose 9, JWT (`jsonwebtoken`), `bcryptjs`, Zod, Helmet, CORS, ESLint, Prettier |
+| **Frontend (`/frontend`)** | Next.js 16.5 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4, `lucide-react`, ESLint, Prettier |
+| **Database** | MongoDB Atlas (`lesstaxi-hrms`) |
+| **Deployment** | Render (Backend Web Service) + Vercel (Frontend Next.js App) |
+
+---
+
+## Project Structure
+
+```text
+lesstaxi-hrms/
+├── backend/
+│   ├── src/
+│   │   ├── config/          # Env validation & MongoDB connection
+│   │   ├── controllers/     # Auth, Employee, Attendance, Report handlers
+│   │   ├── middleware/      # JWT auth, RBAC, Zod validation, error handler
+│   │   ├── models/          # Counter, User, Attendance Mongoose schemas
+│   │   ├── routes/          # Express route definitions
+│   │   ├── scripts/         # Admin seed script (`seedAdmin.ts`)
+│   │   ├── utils/           # AppError, JWT, password, timezone date utils
+│   │   ├── validators/      # Zod request schemas
+│   │   ├── app.ts           # Express app setup
+│   │   └── server.ts        # HTTP server & graceful shutdown
+│   ├── .env.example
+│   └── package.json
+├── frontend/
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── admin/       # Dashboard, Employee CRUD, Monthly Reports
+│   │   │   ├── employee/    # Employee Attendance Portal
+│   │   │   ├── api/         # Next.js BFF proxy route handlers
+│   │   │   ├── login/       # Login page
+│   │   │   └── change-password/ # Forced password change page
+│   │   ├── components/      # Admin, Employee, and shared UI components
+│   │   ├── lib/             # Auth cookies, backend proxy, date formatting
+│   │   ├── types/           # TypeScript interfaces
+│   │   └── proxy.ts         # Next.js 16 route protection middleware
+│   ├── .env.example
+│   └── package.json
+├── render.yaml              # Render Blueprint for backend deployment
+└── README.md
+```
+
+---
+
+## Local Setup Instructions
+
+### Prerequisites
+- **Node.js** `>= 18` (Node.js 22 LTS recommended)
+- **npm** `>= 9`
+- A **MongoDB Atlas** cluster (or local MongoDB instance)
+
+### 1. Clone the Repository
+
+```bash
+git clone <your-repo-url>
+cd lesstaxi-hrms
+```
+
+### 2. Configure & Run the Backend (`/backend`)
+
+```bash
+cd backend
+cp .env.example .env
+```
+
+Edit `backend/.env` and set your `MONGO_URI` and a strong `JWT_SECRET`.
+
+> **macOS note:** macOS AirPlay Receiver uses port `5000` by default. If you are on macOS, set `PORT=5001` in `backend/.env` and point `frontend/.env.local` to `http://localhost:5001/api`.
+
+Install dependencies, seed the initial Admin user, and start the dev server:
+
+```bash
+npm install
+npm run seed
+npm run dev
+```
+
+Verify the backend health check:
+
+```bash
+curl http://localhost:5000/api/health
+# {"status":"ok","timestamp":"..."}
+```
+
+### 3. Configure & Run the Frontend (`/frontend`)
+
+Open a second terminal:
+
+```bash
+cd frontend
+cp .env.example .env.local
+```
+
+Make sure `BACKEND_API_URL` and `NEXT_PUBLIC_API_URL` in `frontend/.env.local` match your running backend URL (e.g. `http://localhost:5000/api` or `http://localhost:5001/api`).
+
+Install dependencies and start Next.js:
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+---
+
+## Environment Variables
+
+### Backend (`backend/.env`)
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `NODE_ENV` | No | `development` | Runtime environment (`development` \| `production`) |
+| `PORT` | No | `5000` | Port for the Express HTTP server |
+| `MONGO_URI` | **Yes** | — | MongoDB Atlas connection string |
+| `JWT_SECRET` | **Yes** | — | Secret key used to sign/verify JWT tokens |
+| `JWT_EXPIRES_IN` | No | `7d` | Token lifetime (e.g. `7d`, `24h`) |
+| `CORS_ORIGIN` | No | `http://localhost:3000` | Comma-separated list of allowed frontend origins |
+| `APP_TIMEZONE` | No | `Asia/Colombo` | IANA timezone used to bucket daily attendance (`YYYY-MM-DD`) |
+| `SEED_ADMIN_NAME` | No | `System Administrator` | Admin display name for `npm run seed` |
+| `SEED_ADMIN_EMAIL` | No | `admin@lesstaxi.com` | Admin email for `npm run seed` |
+| `SEED_ADMIN_PASSWORD` | No | `Admin@1234` | Admin password for `npm run seed` |
+
+### Frontend (`frontend/.env.local`)
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `BACKEND_API_URL` | **Yes** | `http://localhost:5000/api` | Server-side Express API base URL used by Next.js Route Handlers & Server Components |
+| `NEXT_PUBLIC_API_URL` | No | `http://localhost:5000/api` | Fallback public API base URL |
+| `NEXT_PUBLIC_APP_TIMEZONE` | No | `Asia/Colombo` | IANA timezone used for displaying attendance dates/times |
+
+---
+
+## Sample Credentials & User Flow
+
+### Default Seeded Admin Account
+Created by running `npm run seed` inside `/backend`:
+
+| Role | Email | Password | Employee ID |
+| --- | --- | --- | --- |
+| **Admin** | `admin@lesstaxi.com` | `Admin@1234` | `EMP0001` |
+
+### Employee Onboarding Flow
+1. Sign in as **Admin** at `/login`.
+2. Navigate to **Add Employee** (`/admin/employees/new`) and create an employee.
+3. Copy the one-time **Temporary Password** displayed in the confirmation banner.
+4. Sign in as the **Employee** at `/login` using their email and temporary password.
+5. Complete the mandatory password update at `/change-password` to access `/employee/dashboard`.
+
+---
+
+## REST API Reference
+
+Base URL: `/api`
+
+| Group | Method | Endpoint | Access | Description |
+| --- | --- | --- | --- | --- |
+| **Health** | `GET` | `/api/health` | Public | Server liveness check |
+| **Auth** | `POST` | `/api/auth/login` | Public | Authenticate & issue JWT |
+| | `POST` | `/api/auth/change-password` | Authenticated | Change password & clear `mustChangePassword` |
+| | `GET` | `/api/auth/me` | Authenticated | Fetch authenticated user profile |
+| | `POST` | `/api/auth/logout` | Authenticated | Stateless logout acknowledgment |
+| **Employees** | `POST` | `/api/employees` | Admin | Create employee (returns one-time temp password) |
+| | `GET` | `/api/employees` | Admin | List employees (`?search=`, `?status=all\|active\|inactive`) |
+| | `GET` | `/api/employees/:id` | Admin | Get employee profile by ID |
+| | `PUT` | `/api/employees/:id` | Admin | Update employee details |
+| | `PATCH` | `/api/employees/:id/deactivate` | Admin | Deactivate employee account |
+| | `PATCH` | `/api/employees/:id/activate` | Admin | Reactivate employee account |
+| **Attendance** | `POST` | `/api/attendance/check-in` | Employee | Start a new attendance session |
+| | `POST` | `/api/attendance/check-out` | Employee | Close active attendance session |
+| | `GET` | `/api/attendance/today` | Employee | Get today's sessions & status |
+| | `GET` | `/api/attendance/history` | Employee | Get attendance history (`?month=YYYY-MM` or `?startDate=&endDate=&limit=`) |
+| **Reports** | `GET` | `/api/reports/attendance` | Admin | Monthly employee report (`?employeeId=&month=&year=`) |
+
+---
+
+## Available Scripts
+
+### Backend (`/backend`)
+- `npm run dev` — Start Express API in watch mode (`tsx watch`)
+- `npm run build` — Compile TypeScript to `dist/`
+- `npm start` — Run compiled production server (`node dist/server.js`)
+- `npm run seed` — Seed initial Admin user (idempotent)
+- `npm run typecheck` / `npm run lint` / `npm run format`
+
+### Frontend (`/frontend`)
+- `npm run dev` — Start Next.js 16 dev server (Turbopack)
+- `npm run build` — Build production bundle
+- `npm start` — Serve production Next.js app
+- `npm run typecheck` / `npm run lint` / `npm run format`
+
+---
+
+## Deployment Guide (Render + Vercel)
+
+### 1. Database (MongoDB Atlas)
+1. Create a MongoDB Atlas cluster and database user.
+2. Under **Network Access**, allow access from Render (or `0.0.0.0/0` if using Render free tier dynamic IPs).
+3. Copy the SRV connection string with `/lesstaxi-hrms` as the database name.
+
+### 2. Backend on Render
+You can deploy directly using the included [`render.yaml`](./render.yaml) Blueprint, or configure a Web Service manually:
+- **Root Directory:** `backend`
+- **Build Command:** `npm ci && npm run build`
+- **Start Command:** `npm start`
+- **Health Check Path:** `/api/health`
+- **Environment Variables:**
+  - `NODE_ENV=production`
+  - `MONGO_URI=<your-mongodb-atlas-uri>`
+  - `JWT_SECRET=<strong-random-64-char-secret>`
+  - `JWT_EXPIRES_IN=7d`
+  - `CORS_ORIGIN=https://<your-vercel-domain>.vercel.app`
+  - `APP_TIMEZONE=Asia/Colombo`
+- After the first deploy, seed the production Admin account once (via Render Shell or locally pointing `MONGO_URI` at the production cluster):
+  ```bash
+  npm run seed
+  ```
+
+### 3. Frontend on Vercel
+1. Import the GitHub repository into **Vercel**.
+2. Set **Root Directory** to `frontend`.
+3. Configure **Environment Variables**:
+   - `BACKEND_API_URL=https://<your-render-service>.onrender.com/api`
+   - `NEXT_PUBLIC_API_URL=https://<your-render-service>.onrender.com/api`
+   - `NEXT_PUBLIC_APP_TIMEZONE=Asia/Colombo`
+4. Deploy! Then ensure your Vercel production URL is set in `CORS_ORIGIN` on Render.
