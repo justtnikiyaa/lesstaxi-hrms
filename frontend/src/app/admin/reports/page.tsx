@@ -1,8 +1,15 @@
+import type { Metadata } from 'next';
 import { AttendanceReportViewer } from '@/components/admin/AttendanceReportViewer';
 import { fetchBackendServer } from '@/lib/backendProxy';
 import { getCurrentPeriod } from '@/lib/dateFormat';
+import { parseMonthValue } from '@/lib/reportUtils';
 import type { EmployeeListData } from '@/types/employee';
 import type { MonthlyAttendanceReportData } from '@/types/report';
+
+export const metadata: Metadata = {
+  title: 'Attendance Reports | LessTaxi HRMS',
+  description: 'Review monthly employee attendance sessions and total working hours.',
+};
 
 export const instant = false;
 
@@ -18,28 +25,45 @@ export default async function AdminReportsPage({ searchParams }: AdminReportsPag
   const params = await searchParams;
   const current = getCurrentPeriod();
 
-  const parsedMonth = Number(params.month);
-  const initialMonth =
-    Number.isInteger(parsedMonth) && parsedMonth >= 1 && parsedMonth <= 12
-      ? parsedMonth
-      : current.month;
+  let initialMonth = current.month;
+  let initialYear = current.year;
 
-  const parsedYear = Number(params.year);
-  const initialYear =
-    Number.isInteger(parsedYear) && parsedYear >= 2000 && parsedYear <= 2100
-      ? parsedYear
-      : current.year;
+  if (params.month) {
+    const parsedMonthKey = parseMonthValue(params.month);
+    if (parsedMonthKey) {
+      initialMonth = parsedMonthKey.month;
+      initialYear = parsedMonthKey.year;
+    } else {
+      const numericMonth = Number(params.month);
+      if (Number.isInteger(numericMonth) && numericMonth >= 1 && numericMonth <= 12) {
+        initialMonth = numericMonth;
+      }
+    }
+  }
+
+  if (params.year) {
+    const numericYear = Number(params.year);
+    if (Number.isInteger(numericYear) && numericYear >= 2000 && numericYear <= 2100) {
+      initialYear = numericYear;
+    }
+  }
 
   const employeeData = await fetchBackendServer<EmployeeListData>('/employees');
   const employees = employeeData?.employees ?? [];
 
   let initialEmployeeId = '';
+  let initialError: string | null = null;
+
   if (params.employeeId) {
     const queryVal = params.employeeId.trim();
     const matched = employees.find(
       (emp) => emp.id === queryVal || emp.employeeId.toUpperCase() === queryVal.toUpperCase(),
     );
-    initialEmployeeId = matched?.id ?? '';
+    if (matched) {
+      initialEmployeeId = matched.id;
+    } else if (employees.length > 0) {
+      initialError = `Employee "${queryVal}" was not found. Please select an employee from the dropdown.`;
+    }
   } else if (employees.length > 0) {
     initialEmployeeId = employees[0].id;
   }
@@ -63,6 +87,7 @@ export default async function AdminReportsPage({ searchParams }: AdminReportsPag
       initialMonth={initialMonth}
       initialYear={initialYear}
       initialReport={initialReport}
+      initialError={initialError}
     />
   );
 }
