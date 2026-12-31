@@ -9,10 +9,18 @@ import reportRoutes from './routes/report.routes';
 
 const app: Application = express();
 
+app.set('trust proxy', 1);
+
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean)
+  : true;
+
 app.use(helmet());
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : true,
+    origin: allowedOrigins,
     credentials: true,
   }),
 );
