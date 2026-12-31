@@ -19,10 +19,11 @@ A full-stack HR & Attendance Management System built for **LessTaxi**, featuring
 - **Employee Profile & Editing (`/admin/employees/[id]`, `/admin/employees/[id]/edit`)**: Full profile overview, status management, and direct link to that employee's monthly attendance report.
 - **Monthly Attendance Reports (`/admin/reports`)**: Select any employee (including deactivated employees for historical audits), month, and year to view daily check-in/check-out sessions, open-session warnings, daily/monthly total hours, and one-click **CSV export**.
 
-### Employee Portal (`/employee/dashboard`)
-- **Live Daily Check-In / Check-Out**: Server-timestamped check-in and check-out with a live clock, active session elapsed timer, and support for multiple sessions per day.
-- **Today's Sessions**: Real-time breakdown of all sessions recorded today with durations.
-- **Attendance History**: Filter personal attendance records by **Month/Year** or custom **Date Range** with period totals.
+### Employee Portal (`/employee/*`)
+- **Shared Employee Navbar**: Responsive top navigation bar linking **Dashboard** (`/employee/dashboard`) and **Attendance History** (`/employee/history`).
+- **Live Daily Check-In / Check-Out (`/employee/dashboard`)**: Server-timestamped check-in and check-out with a live clock, active session elapsed timer, and support for multiple sessions per day.
+- **Today's Sessions (`/employee/dashboard`)**: Real-time breakdown of all sessions recorded today with durations.
+- **Attendance History (`/employee/history`)**: Filter personal attendance records by **Month** or custom **Date Range** with period totals.
 
 ---
 

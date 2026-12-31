@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 import { AttendanceReportViewer } from '@/components/admin/AttendanceReportViewer';
 import { fetchBackendServer } from '@/lib/backendProxy';
 import { getCurrentPeriod } from '@/lib/dateFormat';
@@ -22,6 +23,7 @@ interface AdminReportsPageProps {
 }
 
 export default async function AdminReportsPage({ searchParams }: AdminReportsPageProps) {
+  await connection();
   const params = await searchParams;
   const current = getCurrentPeriod();
 
