@@ -181,8 +181,11 @@ export function AttendanceHistoryView({
               </div>
             </div>
           ) : (
-            <form onSubmit={handleRangeSubmit} className="flex flex-wrap items-end gap-2.5">
-              <div>
+            <form
+              onSubmit={handleRangeSubmit}
+              className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:items-end"
+            >
+              <div className="w-full sm:w-auto">
                 <label
                   htmlFor="history-start-date"
                   className="block text-xs font-semibold tracking-wider text-slate-500 uppercase"
@@ -194,10 +197,10 @@ export function AttendanceHistoryView({
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="mt-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 focus:outline-none sm:w-auto"
                 />
               </div>
-              <div>
+              <div className="w-full sm:w-auto">
                 <label
                   htmlFor="history-end-date"
                   className="block text-xs font-semibold tracking-wider text-slate-500 uppercase"
@@ -209,26 +212,28 @@ export function AttendanceHistoryView({
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="mt-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 focus:outline-none sm:w-auto"
                 />
               </div>
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
-              >
-                Apply
-              </button>
-              {(startDate || endDate) && (
+              <div className="flex items-center gap-2">
                 <button
-                  type="button"
-                  onClick={clearDateRange}
+                  type="submit"
                   disabled={isLoading}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                  className="flex-1 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60 sm:flex-none"
                 >
-                  Clear
+                  Apply
                 </button>
-              )}
+                {(startDate || endDate) && (
+                  <button
+                    type="button"
+                    onClick={clearDateRange}
+                    disabled={isLoading}
+                    className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 sm:flex-none"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
             </form>
           )}
         </div>
@@ -308,88 +313,169 @@ export function AttendanceHistoryView({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold tracking-wider text-slate-500 uppercase">
-                <tr>
-                  <th className="px-6 py-3.5">Date</th>
-                  <th className="px-6 py-3.5">Sessions (Check In &rarr; Check Out)</th>
-                  <th className="px-6 py-3.5 text-center">Sessions</th>
-                  <th className="px-6 py-3.5 text-right">Daily Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {history.records.map((record) => (
-                  <tr key={record.date} className="transition hover:bg-slate-50/70">
-                    <td className="px-6 py-4 align-top whitespace-nowrap">
-                      <p className="font-semibold text-slate-900">{formatDateKey(record.date)}</p>
-                      <p className="font-mono text-xs text-slate-500">{record.date}</p>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex flex-wrap gap-2">
-                        {record.sessions.map((session, idx) => (
-                          <span
-                            key={session.id}
-                            className={`inline-flex flex-wrap items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs ${
-                              session.checkOut === null
-                                ? 'border-amber-300 bg-amber-50 text-amber-900'
-                                : 'border-slate-200 bg-slate-50 text-slate-700'
-                            }`}
-                          >
-                            <span className="rounded bg-white/80 px-1 py-0.5 text-[10px] font-semibold text-slate-500 ring-1 ring-slate-200/70">
-                              #{idx + 1}
-                            </span>
-                            <span className="font-mono font-semibold text-slate-900">
-                              {formatTime(session.checkIn)}
-                            </span>
-                            <span className="text-slate-400">&rarr;</span>
-                            {session.checkOut === null ? (
-                              <span className="font-semibold text-amber-700">Open</span>
-                            ) : (
-                              <>
-                                <span className="font-mono font-semibold text-slate-900">
-                                  {formatTime(session.checkOut)}
-                                </span>
-                                <span className="text-slate-500">
-                                  ({formatDurationMinutes(session.durationMinutes)})
-                                </span>
-                              </>
-                            )}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-center align-top font-medium text-slate-600">
-                      {record.sessions.length}
-                    </td>
-                    <td className="px-6 py-4 text-right align-top whitespace-nowrap">
-                      <p className="font-semibold text-slate-900">
+          <>
+            {/* Mobile stacked cards */}
+            <div className="divide-y divide-slate-100 md:hidden">
+              {history.records.map((record) => (
+                <div key={record.date} className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">
+                        {formatDateKey(record.date)}
+                      </p>
+                      <p className="font-mono text-xs text-slate-500">
+                        {record.date} &middot; {record.sessions.length}{' '}
+                        {record.sessions.length === 1 ? 'session' : 'sessions'}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-bold text-slate-900">
                         {formatDurationMinutes(record.totalMinutes)}
                       </p>
                       <p className="text-xs text-slate-500">{record.totalHours.toFixed(2)} hrs</p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {record.sessions.map((session, idx) => (
+                      <span
+                        key={session.id}
+                        className={`inline-flex flex-wrap items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs ${
+                          session.checkOut === null
+                            ? 'border-amber-300 bg-amber-50 text-amber-900'
+                            : 'border-slate-200 bg-slate-50 text-slate-700'
+                        }`}
+                      >
+                        <span className="rounded bg-white/80 px-1 py-0.5 text-[10px] font-semibold text-slate-500 ring-1 ring-slate-200/70">
+                          #{idx + 1}
+                        </span>
+                        <span className="font-mono font-semibold text-slate-900">
+                          {formatTime(session.checkIn)}
+                        </span>
+                        <span className="text-slate-400">&rarr;</span>
+                        {session.checkOut === null ? (
+                          <span className="font-semibold text-amber-700">Open</span>
+                        ) : (
+                          <>
+                            <span className="font-mono font-semibold text-slate-900">
+                              {formatTime(session.checkOut)}
+                            </span>
+                            <span className="text-slate-500">
+                              ({formatDurationMinutes(session.durationMinutes)})
+                            </span>
+                          </>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              <div className="flex items-center justify-between bg-slate-50 px-4 py-3.5">
+                <div>
+                  <p className="text-xs font-bold tracking-wider text-slate-600 uppercase">
+                    Period Total
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {history.summary.totalDays} {history.summary.totalDays === 1 ? 'day' : 'days'},{' '}
+                    {totalSessions} {totalSessions === 1 ? 'session' : 'sessions'}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-base font-bold text-slate-900">
+                    {formatDurationMinutes(history.summary.totalMinutes)}
+                  </p>
+                  <p className="text-xs font-medium text-slate-600">
+                    {history.summary.totalHours.toFixed(2)} hrs
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Desktop table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <thead className="bg-slate-50 text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                  <tr>
+                    <th className="px-6 py-3.5">Date</th>
+                    <th className="px-6 py-3.5">Sessions (Check In &rarr; Check Out)</th>
+                    <th className="px-6 py-3.5 text-center">Sessions</th>
+                    <th className="px-6 py-3.5 text-right">Daily Total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {history.records.map((record) => (
+                    <tr key={record.date} className="transition hover:bg-slate-50/70">
+                      <td className="px-6 py-4 align-top whitespace-nowrap">
+                        <p className="font-semibold text-slate-900">{formatDateKey(record.date)}</p>
+                        <p className="font-mono text-xs text-slate-500">{record.date}</p>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex flex-wrap gap-2">
+                          {record.sessions.map((session, idx) => (
+                            <span
+                              key={session.id}
+                              className={`inline-flex flex-wrap items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs ${
+                                session.checkOut === null
+                                  ? 'border-amber-300 bg-amber-50 text-amber-900'
+                                  : 'border-slate-200 bg-slate-50 text-slate-700'
+                              }`}
+                            >
+                              <span className="rounded bg-white/80 px-1 py-0.5 text-[10px] font-semibold text-slate-500 ring-1 ring-slate-200/70">
+                                #{idx + 1}
+                              </span>
+                              <span className="font-mono font-semibold text-slate-900">
+                                {formatTime(session.checkIn)}
+                              </span>
+                              <span className="text-slate-400">&rarr;</span>
+                              {session.checkOut === null ? (
+                                <span className="font-semibold text-amber-700">Open</span>
+                              ) : (
+                                <>
+                                  <span className="font-mono font-semibold text-slate-900">
+                                    {formatTime(session.checkOut)}
+                                  </span>
+                                  <span className="text-slate-500">
+                                    ({formatDurationMinutes(session.durationMinutes)})
+                                  </span>
+                                </>
+                              )}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-center align-top font-medium text-slate-600">
+                        {record.sessions.length}
+                      </td>
+                      <td className="px-6 py-4 text-right align-top whitespace-nowrap">
+                        <p className="font-semibold text-slate-900">
+                          {formatDurationMinutes(record.totalMinutes)}
+                        </p>
+                        <p className="text-xs text-slate-500">{record.totalHours.toFixed(2)} hrs</p>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot className="border-t-2 border-slate-200 bg-slate-50">
+                  <tr>
+                    <td colSpan={3} className="px-6 py-4 text-sm font-bold text-slate-900">
+                      Period Total ({history.summary.totalDays}{' '}
+                      {history.summary.totalDays === 1 ? 'day' : 'days'}, {totalSessions}{' '}
+                      {totalSessions === 1 ? 'session' : 'sessions'})
+                    </td>
+                    <td className="px-6 py-4 text-right whitespace-nowrap">
+                      <p className="text-base font-bold text-slate-900">
+                        {formatDurationMinutes(history.summary.totalMinutes)}
+                      </p>
+                      <p className="text-xs font-medium text-slate-600">
+                        {history.summary.totalHours.toFixed(2)} hrs
+                      </p>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-              <tfoot className="border-t-2 border-slate-200 bg-slate-50">
-                <tr>
-                  <td colSpan={3} className="px-6 py-4 text-sm font-bold text-slate-900">
-                    Period Total ({history.summary.totalDays}{' '}
-                    {history.summary.totalDays === 1 ? 'day' : 'days'}, {totalSessions}{' '}
-                    {totalSessions === 1 ? 'session' : 'sessions'})
-                  </td>
-                  <td className="px-6 py-4 text-right whitespace-nowrap">
-                    <p className="text-base font-bold text-slate-900">
-                      {formatDurationMinutes(history.summary.totalMinutes)}
-                    </p>
-                    <p className="text-xs font-medium text-slate-600">
-                      {history.summary.totalHours.toFixed(2)} hrs
-                    </p>
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
+                </tfoot>
+              </table>
+            </div>
+          </>
         )}
       </section>
     </div>

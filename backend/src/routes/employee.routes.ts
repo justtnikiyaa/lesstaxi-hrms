@@ -9,6 +9,7 @@ import {
 } from '../controllers/employee.controller';
 import { authenticate, requirePasswordChanged, requireRole } from '../middleware/auth';
 import { validate } from '../middleware/validate';
+import { emptyBodySchema } from '../validators/common.validator';
 import {
   createEmployeeSchema,
   employeeIdParamSchema,
@@ -30,7 +31,17 @@ router.put(
   validate(updateEmployeeSchema),
   updateEmployee,
 );
-router.patch('/:id/deactivate', validate(employeeIdParamSchema, 'params'), deactivateEmployee);
-router.patch('/:id/activate', validate(employeeIdParamSchema, 'params'), activateEmployee);
+router.patch(
+  '/:id/deactivate',
+  validate(employeeIdParamSchema, 'params'),
+  validate(emptyBodySchema),
+  deactivateEmployee,
+);
+router.patch(
+  '/:id/activate',
+  validate(employeeIdParamSchema, 'params'),
+  validate(emptyBodySchema),
+  activateEmployee,
+);
 
 export default router;

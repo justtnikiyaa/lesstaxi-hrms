@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { AUTH_COOKIE_NAME, MUST_CHANGE_COOKIE_NAME, getBackendApiUrl } from '@/lib/auth';
+import { createErrorResponse } from '@/lib/backendProxy';
 
 export async function GET() {
   try {
@@ -8,13 +9,7 @@ export async function GET() {
     const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
 
     if (!token) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: { code: 'UNAUTHORIZED', message: 'Authentication required' },
-        },
-        { status: 401 },
-      );
+      return createErrorResponse(401, 'UNAUTHORIZED', 'Authentication required');
     }
 
     const backendRes = await fetch(`${getBackendApiUrl()}/auth/me`, {
@@ -33,15 +28,10 @@ export async function GET() {
 
     return response;
   } catch {
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: 'BACKEND_UNAVAILABLE',
-          message: 'Unable to reach the authentication server. Please try again.',
-        },
-      },
-      { status: 503 },
+    return createErrorResponse(
+      503,
+      'BACKEND_UNAVAILABLE',
+      'Unable to reach the authentication server. Please try again.',
     );
   }
 }

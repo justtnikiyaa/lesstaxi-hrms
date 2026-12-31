@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, UserCheck, UserMinus } from 'lucide-react';
+import { useToast } from '@/components/ToastProvider';
+import { getApiErrorMessage } from '@/lib/apiError';
 import type { ApiErrorResponse, ApiSuccessResponse } from '@/types/auth';
 import type { Employee } from '@/types/employee';
 
@@ -12,6 +14,7 @@ interface EmployeeStatusButtonProps {
 
 export function EmployeeStatusButton({ employee }: EmployeeStatusButtonProps) {
   const router = useRouter();
+  const toast = useToast();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,14 +30,23 @@ export function EmployeeStatusButton({ employee }: EmployeeStatusButtonProps) {
         ApiSuccessResponse<{ employee: Employee }> | ApiErrorResponse;
 
       if (!res.ok || !payload.success) {
-        setError(!payload.success ? payload.error.message : `Unable to ${action} employee.`);
+        const message = !payload.success
+          ? getApiErrorMessage(payload, `Unable to ${action} employee.`)
+          : `Unable to ${action} employee.`;
+        setError(message);
+        toast.error(message);
         return;
       }
 
       setConfirmOpen(false);
+      toast.success(
+        `${employee.fullName} has been ${action === 'deactivate' ? 'deactivated' : 'reactivated'}.`,
+      );
       router.refresh();
     } catch {
-      setError('Network error. Please try again.');
+      const message = 'Network error. Please try again.';
+      setError(message);
+      toast.error(message);
     } finally {
       setIsLoading(false);
     }

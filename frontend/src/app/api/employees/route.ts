@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { proxyBackendRequest } from '@/lib/backendProxy';
+import { parseJsonBody, proxyBackendRequest } from '@/lib/backendProxy';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams.toString();
@@ -8,6 +8,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
-  return proxyBackendRequest('/employees', { method: 'POST', body });
+  const parsedBody = await parseJsonBody(request);
+  if (!parsedBody.ok) return parsedBody.response;
+  return proxyBackendRequest('/employees', { method: 'POST', body: parsedBody.data });
 }

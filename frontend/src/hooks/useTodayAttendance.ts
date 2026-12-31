@@ -1,11 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useToast } from '@/components/ToastProvider';
+import { getApiErrorMessage } from '@/lib/apiError';
 import { formatTime } from '@/lib/dateFormat';
 import type { AttendanceActionData, AttendanceDay, TodayAttendanceData } from '@/types/attendance';
 import type { ApiErrorResponse, ApiSuccessResponse } from '@/types/auth';
 
 export function useTodayAttendance(initialToday: AttendanceDay) {
+  const toast = useToast();
   const [today, setToday] = useState<AttendanceDay>(initialToday);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [isMutating, setIsMutating] = useState<boolean>(false);
@@ -20,18 +23,24 @@ export function useTodayAttendance(initialToday: AttendanceDay) {
         ApiSuccessResponse<TodayAttendanceData> | ApiErrorResponse;
 
       if (!res.ok || !payload.success) {
-        setError(!payload.success ? payload.error.message : "Failed to load today's attendance.");
+        const message = !payload.success
+          ? getApiErrorMessage(payload, "Failed to load today's attendance.")
+          : "Failed to load today's attendance.";
+        setError(message);
+        toast.error(message);
         return;
       }
 
       setToday(payload.data.attendance);
       setError(null);
     } catch {
-      setError("Unable to reach the server to load today's attendance.");
+      const message = "Unable to reach the server to load today's attendance.";
+      setError(message);
+      toast.error(message);
     } finally {
       setIsSyncing(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -69,11 +78,10 @@ export function useTodayAttendance(initialToday: AttendanceDay) {
           ApiSuccessResponse<AttendanceActionData> | ApiErrorResponse;
 
         if (!res.ok || !payload.success) {
-          setError(
-            !payload.success
-              ? payload.error.message
-              : `Failed to ${action === 'check-in' ? 'check in' : 'check out'}.`,
-          );
+          const fallback = `Failed to ${action === 'check-in' ? 'check in' : 'check out'}.`;
+          const message = !payload.success ? getApiErrorMessage(payload, fallback) : fallback;
+          setError(message);
+          toast.error(message);
           return;
         }
 
@@ -82,21 +90,24 @@ export function useTodayAttendance(initialToday: AttendanceDay) {
           action === 'check-in'
             ? formatTime(payload.data.session.checkIn)
             : formatTime(payload.data.session.checkOut);
-        setFeedback(
+        const successMessage =
           action === 'check-in'
             ? `Checked in successfully at ${timestamp}.`
-            : `Checked out successfully at ${timestamp}.`,
-        );
+            : `Checked out successfully at ${timestamp}.`;
+        setFeedback(successMessage);
+        toast.success(successMessage);
 
         // Re-fetch /api/attendance/today to ensure full server state parity.
         await refreshToday();
       } catch {
-        setError('Network error while recording attendance. Please try again.');
+        const message = 'Network error while recording attendance. Please try again.';
+        setError(message);
+        toast.error(message);
       } finally {
         setIsMutating(false);
       }
     },
-    [refreshToday],
+    [refreshToday, toast],
   );
 
   return {

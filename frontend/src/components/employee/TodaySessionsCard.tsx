@@ -60,50 +60,98 @@ export function TodaySessionsCard({ today, nowMs, isSyncing, onRefresh }: TodayS
           </p>
         </div>
       ) : (
-        <div className="mt-5 overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold tracking-wider text-slate-500 uppercase">
-              <tr>
-                <th className="px-4 py-3">Session</th>
-                <th className="px-4 py-3">Check In</th>
-                <th className="px-4 py-3">Check Out</th>
-                <th className="px-4 py-3 text-right">Duration</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {today.sessions.map((session, idx) => {
-                const isOpen = session.checkOut === null;
-                return (
-                  <tr key={session.id} className="transition hover:bg-slate-50/70">
-                    <td className="px-4 py-3.5 font-medium text-slate-700">Session #{idx + 1}</td>
-                    <td className="px-4 py-3.5 font-mono font-medium text-slate-900">
-                      {formatTime(session.checkIn)}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      {isOpen ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-600/20">
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                          In Progress
-                        </span>
-                      ) : (
-                        <span className="font-mono font-medium text-slate-900">
-                          {formatTime(session.checkOut)}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5 text-right font-mono text-slate-700">
+        <>
+          {/* Mobile session cards */}
+          <div className="mt-4 space-y-2.5 sm:hidden">
+            {today.sessions.map((session, idx) => {
+              const isOpen = session.checkOut === null;
+              return (
+                <div
+                  key={session.id}
+                  className={`rounded-xl border p-3.5 ${
+                    isOpen
+                      ? 'border-emerald-200 bg-emerald-50/40'
+                      : 'border-slate-200 bg-slate-50/60'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold tracking-wide text-slate-600 uppercase">
+                      Session #{idx + 1}
+                    </span>
+                    <span className="font-mono text-xs font-semibold text-slate-800">
                       {isOpen
                         ? nowMs !== null
                           ? formatElapsedSince(session.checkIn, nowMs)
                           : 'Active'
                         : formatDurationMinutes(session.durationMinutes)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between text-xs text-slate-700">
+                    <span>
+                      In: <strong className="font-mono">{formatTime(session.checkIn)}</strong>
+                    </span>
+                    {isOpen ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                        In Progress
+                      </span>
+                    ) : (
+                      <span>
+                        Out: <strong className="font-mono">{formatTime(session.checkOut)}</strong>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop table */}
+          <div className="mt-5 hidden overflow-x-auto sm:block">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+              <thead className="bg-slate-50 text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                <tr>
+                  <th className="px-4 py-3">Session</th>
+                  <th className="px-4 py-3">Check In</th>
+                  <th className="px-4 py-3">Check Out</th>
+                  <th className="px-4 py-3 text-right">Duration</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {today.sessions.map((session, idx) => {
+                  const isOpen = session.checkOut === null;
+                  return (
+                    <tr key={session.id} className="transition hover:bg-slate-50/70">
+                      <td className="px-4 py-3.5 font-medium text-slate-700">Session #{idx + 1}</td>
+                      <td className="px-4 py-3.5 font-mono font-medium text-slate-900">
+                        {formatTime(session.checkIn)}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        {isOpen ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-600/20">
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                            In Progress
+                          </span>
+                        ) : (
+                          <span className="font-mono font-medium text-slate-900">
+                            {formatTime(session.checkOut)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5 text-right font-mono text-slate-700">
+                        {isOpen
+                          ? nowMs !== null
+                            ? formatElapsedSince(session.checkIn, nowMs)
+                            : 'Active'
+                          : formatDurationMinutes(session.durationMinutes)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </section>
   );

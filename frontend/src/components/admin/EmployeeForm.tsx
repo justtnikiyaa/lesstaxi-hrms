@@ -14,6 +14,8 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { useToast } from '@/components/ToastProvider';
+import { getApiErrorMessage } from '@/lib/apiError';
 import type { ApiErrorResponse, ApiSuccessResponse } from '@/types/auth';
 import type { CreateEmployeeData, Employee } from '@/types/employee';
 
@@ -24,6 +26,7 @@ interface EmployeeFormProps {
 
 export function EmployeeForm({ mode, initialEmployee }: EmployeeFormProps) {
   const router = useRouter();
+  const toast = useToast();
   const [fullName, setFullName] = useState(initialEmployee?.fullName ?? '');
   const [email, setEmail] = useState(initialEmployee?.email ?? '');
   const [phone, setPhone] = useState(initialEmployee?.phone ?? '');
@@ -64,7 +67,11 @@ export function EmployeeForm({ mode, initialEmployee }: EmployeeFormProps) {
           ApiSuccessResponse<CreateEmployeeData> | ApiErrorResponse;
 
         if (!res.ok || !payload.success) {
-          setError(!payload.success ? payload.error.message : 'Failed to create employee.');
+          const message = !payload.success
+            ? getApiErrorMessage(payload, 'Failed to create employee.')
+            : 'Failed to create employee.';
+          setError(message);
+          toast.error(message);
           return;
         }
 
@@ -75,6 +82,7 @@ export function EmployeeForm({ mode, initialEmployee }: EmployeeFormProps) {
         setPhone('');
         setDepartment('');
         setDesignation('');
+        toast.success(`Created employee ${payload.data.employee.employeeId}.`);
         router.refresh();
       } else if (initialEmployee) {
         const res = await fetch(`/api/employees/${initialEmployee.id}`, {
@@ -86,15 +94,22 @@ export function EmployeeForm({ mode, initialEmployee }: EmployeeFormProps) {
           ApiSuccessResponse<{ employee: Employee }> | ApiErrorResponse;
 
         if (!res.ok || !payload.success) {
-          setError(!payload.success ? payload.error.message : 'Failed to update employee.');
+          const message = !payload.success
+            ? getApiErrorMessage(payload, 'Failed to update employee.')
+            : 'Failed to update employee.';
+          setError(message);
+          toast.error(message);
           return;
         }
 
+        toast.success('Employee profile updated.');
         router.push(`/admin/employees/${initialEmployee.id}`);
         router.refresh();
       }
     } catch {
-      setError('Network error. Please try again.');
+      const message = 'Network error. Please try again.';
+      setError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -105,9 +120,10 @@ export function EmployeeForm({ mode, initialEmployee }: EmployeeFormProps) {
     try {
       await navigator.clipboard.writeText(createdResult.temporaryPassword);
       setCopied(true);
+      toast.success('Temporary password copied to clipboard.');
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      // Clipboard API may be restricted in non-HTTPS contexts
+      toast.error('Unable to copy password. Please select and copy it manually.');
     }
   }
 

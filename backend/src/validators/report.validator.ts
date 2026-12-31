@@ -5,7 +5,7 @@ const EMPLOYEE_CODE_REGEX = /^EMP\d+$/i;
 
 export const attendanceReportQuerySchema = z.object({
   employeeId: z
-    .string()
+    .string('employeeId is required')
     .trim()
     .min(1, 'employeeId is required')
     .refine(

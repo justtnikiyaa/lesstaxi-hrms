@@ -5,6 +5,7 @@ import { AlertCircle, FileBarChart2, Loader2, UserPlus, Users } from 'lucide-rea
 import { DailyAttendanceTable } from '@/components/admin/reports/DailyAttendanceTable';
 import { ReportFilterBar } from '@/components/admin/reports/ReportFilterBar';
 import { ReportSummaryCards } from '@/components/admin/reports/ReportSummaryCards';
+import { useToast } from '@/components/ToastProvider';
 import { useAttendanceReport } from '@/hooks/useAttendanceReport';
 import { downloadMonthlyReportCsv } from '@/lib/reportUtils';
 import type { Employee } from '@/types/employee';
@@ -27,6 +28,7 @@ export function AttendanceReportViewer({
   initialReport,
   initialError = null,
 }: AttendanceReportViewerProps) {
+  const toast = useToast();
   const {
     employees,
     isLoadingEmployees,
@@ -99,7 +101,12 @@ export function AttendanceReportViewer({
         onResetCurrentMonth={resetToCurrentMonth}
         onRefresh={refreshReport}
         onExportCsv={() => {
-          if (report) downloadMonthlyReportCsv(report);
+          if (report) {
+            downloadMonthlyReportCsv(report);
+            toast.success(
+              `Exported attendance-${report.employee.employeeId}-${report.period.monthKey}.csv`,
+            );
+          }
         }}
       />
 

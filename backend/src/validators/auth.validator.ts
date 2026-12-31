@@ -1,15 +1,21 @@
 import { z } from 'zod';
 
 export const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email('Please provide a valid email address'),
-  password: z.string().min(1, 'Password is required'),
+  email: z
+    .string('Email address is required')
+    .trim()
+    .toLowerCase()
+    .email('Please provide a valid email address'),
+  password: z.string('Password is required').min(1, 'Password is required'),
 });
 
 export const changePasswordSchema = z
   .object({
-    currentPassword: z.string().min(1, 'Current password is required'),
+    currentPassword: z
+      .string('Current password is required')
+      .min(1, 'Current password is required'),
     newPassword: z
-      .string()
+      .string('New password is required')
       .min(8, 'New password must be at least 8 characters long')
       .max(128, 'New password must be at most 128 characters long')
       .regex(/[A-Za-z]/, 'New password must contain at least one letter')

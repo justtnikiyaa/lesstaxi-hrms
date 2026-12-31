@@ -14,6 +14,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { AuthShell } from '@/components/AuthShell';
+import { useToast } from '@/components/ToastProvider';
+import { getApiErrorMessage } from '@/lib/apiError';
 import { getDashboardPath } from '@/lib/auth';
 import type { ApiErrorResponse, ApiSuccessResponse, UserRole } from '@/types/auth';
 
@@ -25,6 +27,7 @@ interface ChangePasswordResponseData {
 
 export default function ChangePasswordPage() {
   const router = useRouter();
+  const toast = useToast();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -75,14 +78,21 @@ export default function ChangePasswordPage() {
         ApiSuccessResponse<ChangePasswordResponseData> | ApiErrorResponse;
 
       if (!response.ok || !payload.success) {
-        setError(!payload.success ? payload.error.message : 'Unable to update password.');
+        const message = !payload.success
+          ? getApiErrorMessage(payload, 'Unable to update password.')
+          : 'Unable to update password.';
+        setError(message);
+        toast.error(message);
         return;
       }
 
+      toast.success('Password updated successfully.');
       router.replace(getDashboardPath(payload.data.role));
       router.refresh();
     } catch {
-      setError('Network error. Please try again.');
+      const message = 'Network error. Please try again.';
+      setError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }

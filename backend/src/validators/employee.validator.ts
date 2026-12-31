@@ -9,11 +9,15 @@ export const employeeIdParamSchema = z.object({
 
 export const createEmployeeSchema = z.object({
   fullName: z
-    .string()
+    .string('Full name is required')
     .trim()
     .min(2, 'Full name must be at least 2 characters')
     .max(100, 'Full name must be at most 100 characters'),
-  email: z.string().trim().toLowerCase().email('Please provide a valid email address'),
+  email: z
+    .string('Email address is required')
+    .trim()
+    .toLowerCase()
+    .email('Please provide a valid email address'),
   phone: z
     .string()
     .trim()
@@ -21,12 +25,12 @@ export const createEmployeeSchema = z.object({
     .optional()
     .default(''),
   department: z
-    .string()
+    .string('Department is required')
     .trim()
     .min(2, 'Department must be at least 2 characters')
     .max(80, 'Department must be at most 80 characters'),
   designation: z
-    .string()
+    .string('Designation is required')
     .trim()
     .min(2, 'Designation must be at least 2 characters')
     .max(80, 'Designation must be at most 80 characters'),

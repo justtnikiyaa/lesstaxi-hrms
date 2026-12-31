@@ -28,7 +28,8 @@ export interface ApiSuccessResponse<T> {
 
 export interface ApiErrorResponse {
   success: false;
-  error: {
+  message?: string;
+  error?: {
     code: string;
     message: string;
     details?: Array<{ field: string; message: string }>;

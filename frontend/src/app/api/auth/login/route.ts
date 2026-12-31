@@ -5,6 +5,7 @@ import {
   getBackendApiUrl,
   getCookieOptions,
 } from '@/lib/auth';
+import { createErrorResponse, parseJsonBody } from '@/lib/backendProxy';
 import type { ApiErrorResponse, ApiSuccessResponse, AuthUser } from '@/types/auth';
 
 interface BackendLoginData {
@@ -14,13 +15,14 @@ interface BackendLoginData {
 }
 
 export async function POST(request: Request) {
-  try {
-    const body = await request.json();
+  const parsedBody = await parseJsonBody(request);
+  if (!parsedBody.ok) return parsedBody.response;
 
+  try {
     const backendRes = await fetch(`${getBackendApiUrl()}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(parsedBody.data),
       cache: 'no-store',
     });
 
@@ -51,15 +53,10 @@ export async function POST(request: Request) {
 
     return response;
   } catch {
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: 'BACKEND_UNAVAILABLE',
-          message: 'Unable to reach the authentication server. Please try again.',
-        },
-      },
-      { status: 503 },
+    return createErrorResponse(
+      503,
+      'BACKEND_UNAVAILABLE',
+      'Unable to reach the authentication server. Please try again.',
     );
   }
 }

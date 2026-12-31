@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/components/ToastProvider';
+import { getApiErrorMessage } from '@/lib/apiError';
 import { getCurrentPeriod } from '@/lib/dateFormat';
 import { formatMonthValue, parseMonthValue, shiftMonth } from '@/lib/reportUtils';
 import type { ApiErrorResponse, ApiSuccessResponse } from '@/types/auth';
@@ -26,6 +28,7 @@ export function useAttendanceReport({
   initialError = null,
 }: UseAttendanceReportOptions) {
   const router = useRouter();
+  const toast = useToast();
 
   const [employees, setEmployees] = useState<Employee[]>(initialEmployees);
   const [isLoadingEmployees, setIsLoadingEmployees] = useState<boolean>(
@@ -112,22 +115,28 @@ export function useAttendanceReport({
         if (controller.signal.aborted) return;
 
         if (!res.ok || !payload.success) {
+          const message = !payload.success
+            ? getApiErrorMessage(payload, 'Failed to load attendance report.')
+            : 'Failed to load attendance report.';
           setReport(null);
-          setError(!payload.success ? payload.error.message : 'Failed to load attendance report.');
+          setError(message);
+          toast.error(message);
           return;
         }
 
         setReport(payload.data);
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        setError('Unable to reach the server to generate the attendance report.');
+        const message = 'Unable to reach the server to generate the attendance report.';
+        setError(message);
+        toast.error(message);
       } finally {
         if (!controller.signal.aborted) {
           setIsLoadingReport(false);
         }
       }
     },
-    [router],
+    [router, toast],
   );
 
   const selectEmployee = useCallback(

@@ -7,6 +7,35 @@ interface ProxyOptions {
   body?: unknown;
 }
 
+export function createErrorResponse(status: number, code: string, message: string) {
+  return NextResponse.json(
+    {
+      success: false,
+      message,
+      error: { code, message },
+    },
+    { status },
+  );
+}
+
+/**
+ * Safely parses a JSON request body inside a Next.js Route Handler.
+ * Returns `{ ok: true, data }` or `{ ok: false, response }` with a 400 error.
+ */
+export async function parseJsonBody(
+  request: Request,
+): Promise<{ ok: true; data: unknown } | { ok: false; response: NextResponse }> {
+  try {
+    const data: unknown = await request.json();
+    return { ok: true, data };
+  } catch {
+    return {
+      ok: false,
+      response: createErrorResponse(400, 'INVALID_JSON', 'Invalid JSON request body'),
+    };
+  }
+}
+
 /**
  * Forwards an authenticated request from a Next.js Route Handler to the Express backend
  * using the httpOnly JWT cookie.
@@ -17,13 +46,7 @@ export async function proxyBackendRequest(path: string, options: ProxyOptions = 
     const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
 
     if (!token) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: { code: 'UNAUTHORIZED', message: 'Authentication required' },
-        },
-        { status: 401 },
-      );
+      return createErrorResponse(401, 'UNAUTHORIZED', 'Authentication required');
     }
 
     const headers: Record<string, string> = {
@@ -41,18 +64,22 @@ export async function proxyBackendRequest(path: string, options: ProxyOptions = 
       cache: 'no-store',
     });
 
+    const contentType = backendRes.headers.get('content-type') ?? '';
+    if (!contentType.includes('application/json')) {
+      return createErrorResponse(
+        backendRes.status >= 400 ? backendRes.status : 502,
+        'INVALID_BACKEND_RESPONSE',
+        'Unexpected response from the backend server. Please try again.',
+      );
+    }
+
     const payload = await backendRes.json();
     return NextResponse.json(payload, { status: backendRes.status });
   } catch {
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: 'BACKEND_UNAVAILABLE',
-          message: 'Unable to reach the backend server. Please try again.',
-        },
-      },
-      { status: 503 },
+    return createErrorResponse(
+      503,
+      'BACKEND_UNAVAILABLE',
+      'Unable to reach the backend server. Please try again.',
     );
   }
 }

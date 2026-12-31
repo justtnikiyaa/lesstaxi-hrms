@@ -10,7 +10,8 @@ type RequestPart = 'body' | 'query' | 'params';
  */
 export function validate(schema: ZodType, part: RequestPart = 'body') {
   return (req: Request, _res: Response, next: NextFunction): void => {
-    const result = schema.safeParse(req[part]);
+    const rawTarget = part === 'body' ? (req.body ?? {}) : req[part];
+    const result = schema.safeParse(rawTarget);
     if (!result.success) {
       next(result.error);
       return;

@@ -4,6 +4,8 @@ import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 import { AuthShell } from '@/components/AuthShell';
+import { useToast } from '@/components/ToastProvider';
+import { getApiErrorMessage } from '@/lib/apiError';
 import { getDashboardPath } from '@/lib/auth';
 import type { ApiErrorResponse, ApiSuccessResponse, AuthUser } from '@/types/auth';
 
@@ -14,6 +16,7 @@ interface LoginResponseData {
 
 export default function LoginPage() {
   const router = useRouter();
+  const toast = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -42,9 +45,11 @@ export default function LoginPage() {
         ApiSuccessResponse<LoginResponseData> | ApiErrorResponse;
 
       if (!response.ok || !payload.success) {
-        setError(
-          !payload.success ? payload.error.message : 'Login failed. Please check your credentials.',
-        );
+        const message = !payload.success
+          ? getApiErrorMessage(payload, 'Login failed. Please check your credentials.')
+          : 'Login failed. Please check your credentials.';
+        setError(message);
+        toast.error(message);
         return;
       }
 
@@ -53,7 +58,9 @@ export default function LoginPage() {
       router.replace(target);
       router.refresh();
     } catch {
-      setError('Network error. Please make sure the server is running and try again.');
+      const message = 'Network error. Please make sure the server is running and try again.';
+      setError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }

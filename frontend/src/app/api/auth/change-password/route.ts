@@ -6,31 +6,27 @@ import {
   decodeJwtPayload,
   getBackendApiUrl,
 } from '@/lib/auth';
+import { createErrorResponse, parseJsonBody } from '@/lib/backendProxy';
 
 export async function POST(request: Request) {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+
+  if (!token) {
+    return createErrorResponse(401, 'UNAUTHORIZED', 'Authentication required');
+  }
+
+  const parsedBody = await parseJsonBody(request);
+  if (!parsedBody.ok) return parsedBody.response;
+
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
-
-    if (!token) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: { code: 'UNAUTHORIZED', message: 'Authentication required' },
-        },
-        { status: 401 },
-      );
-    }
-
-    const body = await request.json();
-
     const backendRes = await fetch(`${getBackendApiUrl()}/auth/change-password`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(parsedBody.data),
       cache: 'no-store',
     });
 
@@ -55,15 +51,10 @@ export async function POST(request: Request) {
     response.cookies.delete(MUST_CHANGE_COOKIE_NAME);
     return response;
   } catch {
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: 'BACKEND_UNAVAILABLE',
-          message: 'Unable to reach the authentication server. Please try again.',
-        },
-      },
-      { status: 503 },
+    return createErrorResponse(
+      503,
+      'BACKEND_UNAVAILABLE',
+      'Unable to reach the authentication server. Please try again.',
     );
   }
 }

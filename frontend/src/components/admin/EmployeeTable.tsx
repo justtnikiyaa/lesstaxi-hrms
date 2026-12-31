@@ -15,6 +15,8 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { useToast } from '@/components/ToastProvider';
+import { getApiErrorMessage } from '@/lib/apiError';
 import type { ApiErrorResponse, ApiSuccessResponse } from '@/types/auth';
 import type { Employee, EmployeeListData } from '@/types/employee';
 
@@ -25,6 +27,7 @@ interface EmployeeTableProps {
 type StatusFilter = 'all' | 'active' | 'inactive';
 
 export function EmployeeTable({ initialEmployees }: EmployeeTableProps) {
+  const toast = useToast();
   const [employees, setEmployees] = useState<Employee[]>(initialEmployees);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -34,30 +37,40 @@ export function EmployeeTable({ initialEmployees }: EmployeeTableProps) {
   const [actionTarget, setActionTarget] = useState<Employee | null>(null);
   const [isMutating, setIsMutating] = useState(false);
 
-  const fetchEmployees = useCallback(async (query: string, status: StatusFilter) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams();
-      if (query.trim()) params.set('search', query.trim());
-      if (status !== 'all') params.set('status', status);
+  const fetchEmployees = useCallback(
+    async (query: string, status: StatusFilter) => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams();
+        if (query.trim()) params.set('search', query.trim());
+        if (status !== 'all') params.set('status', status);
 
-      const url = `/api/employees${params.toString() ? `?${params.toString()}` : ''}`;
-      const res = await fetch(url, { cache: 'no-store' });
-      const payload = (await res.json()) as ApiSuccessResponse<EmployeeListData> | ApiErrorResponse;
+        const url = `/api/employees${params.toString() ? `?${params.toString()}` : ''}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        const payload = (await res.json()) as
+          ApiSuccessResponse<EmployeeListData> | ApiErrorResponse;
 
-      if (!res.ok || !payload.success) {
-        setError(!payload.success ? payload.error.message : 'Failed to load employees.');
-        return;
+        if (!res.ok || !payload.success) {
+          const message = !payload.success
+            ? getApiErrorMessage(payload, 'Failed to load employees.')
+            : 'Failed to load employees.';
+          setError(message);
+          toast.error(message);
+          return;
+        }
+
+        setEmployees(payload.data.employees);
+      } catch {
+        const message = 'Unable to fetch employees. Please try again.';
+        setError(message);
+        toast.error(message);
+      } finally {
+        setIsLoading(false);
       }
-
-      setEmployees(payload.data.employees);
-    } catch {
-      setError('Unable to fetch employees. Please try again.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    [toast],
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -81,19 +94,25 @@ export function EmployeeTable({ initialEmployees }: EmployeeTableProps) {
         ApiSuccessResponse<{ message: string; employee: Employee }> | ApiErrorResponse;
 
       if (!res.ok || !payload.success) {
-        setError(!payload.success ? payload.error.message : `Failed to ${action} employee.`);
+        const message = !payload.success
+          ? getApiErrorMessage(payload, `Failed to ${action} employee.`)
+          : `Failed to ${action} employee.`;
+        setError(message);
+        toast.error(message);
         return;
       }
 
-      setFeedback(
-        `${actionTarget.fullName} (${actionTarget.employeeId}) has been ${
-          action === 'deactivate' ? 'deactivated' : 'reactivated'
-        }.`,
-      );
+      const successMessage = `${actionTarget.fullName} (${actionTarget.employeeId}) has been ${
+        action === 'deactivate' ? 'deactivated' : 'reactivated'
+      }.`;
+      setFeedback(successMessage);
+      toast.success(successMessage);
       setActionTarget(null);
       await fetchEmployees(search, statusFilter);
     } catch {
-      setError('Network error while updating employee status.');
+      const message = 'Network error while updating employee status.';
+      setError(message);
+      toast.error(message);
     } finally {
       setIsMutating(false);
     }
@@ -195,13 +214,13 @@ export function EmployeeTable({ initialEmployees }: EmployeeTableProps) {
           />
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+        <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1 sm:flex sm:items-center">
           {(['all', 'active', 'inactive'] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setStatusFilter(tab)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium capitalize transition ${
+              className={`rounded-md px-3 py-1.5 text-center text-xs font-medium capitalize transition ${
                 statusFilter === tab
                   ? 'bg-white text-slate-900 shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -240,110 +259,205 @@ export function EmployeeTable({ initialEmployees }: EmployeeTableProps) {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold tracking-wider text-slate-500 uppercase">
-                <tr>
-                  <th className="px-5 py-3.5">Employee</th>
-                  <th className="px-5 py-3.5">Department</th>
-                  <th className="px-5 py-3.5">Designation</th>
-                  <th className="px-5 py-3.5">Status</th>
-                  <th className="px-5 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {employees.map((emp) => (
-                  <tr key={emp.id} className="transition hover:bg-slate-50/80">
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900/5 text-xs font-bold text-slate-700">
-                          {emp.fullName
-                            .split(' ')
-                            .map((part) => part[0])
-                            .slice(0, 2)
-                            .join('')
-                            .toUpperCase()}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <Link
-                              href={`/admin/employees/${emp.id}`}
-                              className="truncate font-semibold text-slate-900 hover:underline"
-                            >
-                              {emp.fullName}
-                            </Link>
-                            <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600">
-                              {emp.employeeId}
-                            </span>
-                          </div>
-                          <p className="truncate text-xs text-slate-500">{emp.email}</p>
-                        </div>
+          <>
+            {/* Mobile card list */}
+            <div className="divide-y divide-slate-100 md:hidden">
+              {employees.map((emp) => (
+                <div key={emp.id} className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900/5 text-xs font-bold text-slate-700">
+                        {emp.fullName
+                          .split(' ')
+                          .map((part) => part[0])
+                          .slice(0, 2)
+                          .join('')
+                          .toUpperCase()}
                       </div>
-                    </td>
-                    <td className="px-5 py-4 text-slate-700">{emp.department || '—'}</td>
-                    <td className="px-5 py-4 text-slate-700">{emp.designation || '—'}</td>
-                    <td className="px-5 py-4">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                            emp.isActive
-                              ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
-                              : 'bg-slate-100 text-slate-600 ring-1 ring-slate-500/20'
-                          }`}
-                        >
-                          {emp.isActive ? 'Active' : 'Inactive'}
-                        </span>
-                        {emp.mustChangePassword && emp.isActive && (
-                          <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-amber-600/20">
-                            Temp Password
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Link
+                            href={`/admin/employees/${emp.id}`}
+                            className="truncate font-semibold text-slate-900 hover:underline"
+                          >
+                            {emp.fullName}
+                          </Link>
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600">
+                            {emp.employeeId}
                           </span>
-                        )}
+                        </div>
+                        <p className="truncate text-xs text-slate-500">{emp.email}</p>
                       </div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <Link
-                          href={`/admin/employees/${emp.id}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          <span>View</span>
-                        </Link>
-                        <Link
-                          href={`/admin/employees/${emp.id}/edit`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                          <span>Edit</span>
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => setActionTarget(emp)}
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
-                            emp.isActive
-                              ? 'border-red-200 text-red-700 hover:bg-red-50'
-                              : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
-                          }`}
-                        >
-                          {emp.isActive ? (
-                            <>
-                              <UserMinus className="h-3.5 w-3.5" />
-                              <span>Deactivate</span>
-                            </>
-                          ) : (
-                            <>
-                              <UserCheck className="h-3.5 w-3.5" />
-                              <span>Activate</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </td>
+                    </div>
+                    <span
+                      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                        emp.isActive
+                          ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
+                          : 'bg-slate-100 text-slate-600 ring-1 ring-slate-500/20'
+                      }`}
+                    >
+                      {emp.isActive ? 'Active' : 'Inactive'}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                    <span>{emp.designation || '—'}</span>
+                    <span className="text-slate-300">&middot;</span>
+                    <span>{emp.department || '—'}</span>
+                    {emp.mustChangePassword && emp.isActive && (
+                      <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-amber-600/20">
+                        Temp Password
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-1">
+                    <Link
+                      href={`/admin/employees/${emp.id}`}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>View</span>
+                    </Link>
+                    <Link
+                      href={`/admin/employees/${emp.id}/edit`}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span>Edit</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setActionTarget(emp)}
+                      className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2.5 py-2 text-xs font-medium transition ${
+                        emp.isActive
+                          ? 'border-red-200 text-red-700 hover:bg-red-50'
+                          : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                      }`}
+                    >
+                      {emp.isActive ? (
+                        <>
+                          <UserMinus className="h-3.5 w-3.5" />
+                          <span>Disable</span>
+                        </>
+                      ) : (
+                        <>
+                          <UserCheck className="h-3.5 w-3.5" />
+                          <span>Enable</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <thead className="bg-slate-50 text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                  <tr>
+                    <th className="px-5 py-3.5">Employee</th>
+                    <th className="px-5 py-3.5">Department</th>
+                    <th className="px-5 py-3.5">Designation</th>
+                    <th className="px-5 py-3.5">Status</th>
+                    <th className="px-5 py-3.5 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {employees.map((emp) => (
+                    <tr key={emp.id} className="transition hover:bg-slate-50/80">
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900/5 text-xs font-bold text-slate-700">
+                            {emp.fullName
+                              .split(' ')
+                              .map((part) => part[0])
+                              .slice(0, 2)
+                              .join('')
+                              .toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <Link
+                                href={`/admin/employees/${emp.id}`}
+                                className="truncate font-semibold text-slate-900 hover:underline"
+                              >
+                                {emp.fullName}
+                              </Link>
+                              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600">
+                                {emp.employeeId}
+                              </span>
+                            </div>
+                            <p className="truncate text-xs text-slate-500">{emp.email}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-4 text-slate-700">{emp.department || '—'}</td>
+                      <td className="px-5 py-4 text-slate-700">{emp.designation || '—'}</td>
+                      <td className="px-5 py-4">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                              emp.isActive
+                                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
+                                : 'bg-slate-100 text-slate-600 ring-1 ring-slate-500/20'
+                            }`}
+                          >
+                            {emp.isActive ? 'Active' : 'Inactive'}
+                          </span>
+                          {emp.mustChangePassword && emp.isActive && (
+                            <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-amber-600/20">
+                              Temp Password
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-5 py-4">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Link
+                            href={`/admin/employees/${emp.id}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>View</span>
+                          </Link>
+                          <Link
+                            href={`/admin/employees/${emp.id}/edit`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            <span>Edit</span>
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => setActionTarget(emp)}
+                            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                              emp.isActive
+                                ? 'border-red-200 text-red-700 hover:bg-red-50'
+                                : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                            }`}
+                          >
+                            {emp.isActive ? (
+                              <>
+                                <UserMinus className="h-3.5 w-3.5" />
+                                <span>Deactivate</span>
+                              </>
+                            ) : (
+                              <>
+                                <UserCheck className="h-3.5 w-3.5" />
+                                <span>Activate</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 

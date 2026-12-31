@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/components/ToastProvider';
+import { getApiErrorMessage } from '@/lib/apiError';
 import { getCurrentPeriod } from '@/lib/dateFormat';
 import { formatMonthValue, parseMonthValue, shiftMonth } from '@/lib/reportUtils';
 import type { AttendanceHistoryData } from '@/types/attendance';
@@ -27,6 +29,7 @@ export function useAttendanceHistory({
   initialEndDate,
 }: UseAttendanceHistoryOptions) {
   const router = useRouter();
+  const toast = useToast();
 
   const [history, setHistory] = useState<AttendanceHistoryData>(initialHistory);
   const [filterMode, setFilterMode] = useState<HistoryFilterMode>(initialMode);
@@ -97,21 +100,27 @@ export function useAttendanceHistory({
         if (controller.signal.aborted) return;
 
         if (!res.ok || !payload.success) {
-          setError(!payload.success ? payload.error.message : 'Failed to load attendance history.');
+          const message = !payload.success
+            ? getApiErrorMessage(payload, 'Failed to load attendance history.')
+            : 'Failed to load attendance history.';
+          setError(message);
+          toast.error(message);
           return;
         }
 
         setHistory(payload.data);
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        setError('Unable to reach the server to load attendance history.');
+        const message = 'Unable to reach the server to load attendance history.';
+        setError(message);
+        toast.error(message);
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
         }
       }
     },
-    [router],
+    [router, toast],
   );
 
   const switchMode = useCallback(
@@ -180,7 +189,9 @@ export function useAttendanceHistory({
 
   const applyDateRange = useCallback(() => {
     if (startDate && endDate && startDate > endDate) {
-      setError('Start date cannot be after end date.');
+      const message = 'Start date cannot be after end date.';
+      setError(message);
+      toast.error(message);
       return;
     }
     void fetchHistory({
@@ -190,7 +201,7 @@ export function useAttendanceHistory({
       start: startDate,
       end: endDate,
     });
-  }, [endDate, fetchHistory, selectedMonth, selectedYear, startDate]);
+  }, [endDate, fetchHistory, selectedMonth, selectedYear, startDate, toast]);
 
   const clearDateRange = useCallback(() => {
     setStartDate('');
