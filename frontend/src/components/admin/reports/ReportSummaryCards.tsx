@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { AlertTriangle, Calendar, Clock, ExternalLink, Layers } from 'lucide-react';
+import { AlertTriangle, Calendar, Clock, ExternalLink, Flame } from 'lucide-react';
 import { formatDurationMinutes, getMonthLabel } from '@/lib/dateFormat';
 import { getAverageDailyHours } from '@/lib/reportUtils';
 import type { MonthlyAttendanceReportData } from '@/types/report';
@@ -22,6 +22,7 @@ export function ReportSummaryCards({ report }: ReportSummaryCardsProps) {
 
   const periodLabel = `${getMonthLabel(period.month)} ${period.year}`;
   const avgDailyHours = getAverageDailyHours(summary.totalHours, summary.totalDaysWorked);
+  const hasOvertime = summary.overtimeMinutes > 0;
 
   return (
     <div className="space-y-4">
@@ -69,7 +70,7 @@ export function ReportSummaryCards({ report }: ReportSummaryCardsProps) {
         </div>
       </section>
 
-      {/* KPI Cards — Total Monthly Hours highlighted */}
+      {/* KPI Cards — Total Monthly Hours & Overtime (OT) highlighted */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-900 bg-slate-900 p-5 text-white shadow-2xs">
           <div className="flex items-center justify-between">
@@ -82,30 +83,55 @@ export function ReportSummaryCards({ report }: ReportSummaryCardsProps) {
             {formatDurationMinutes(summary.totalMinutes)}
           </p>
           <p className="mt-1 text-xs text-slate-300">
-            {summary.totalHours.toFixed(2)} hrs &middot; Avg {avgDailyHours} hrs/day
+            {summary.totalHours.toFixed(2)} hrs &middot; Regular {summary.regularHours.toFixed(2)}{' '}
+            hrs &middot; Avg {avgDailyHours}/day
+          </p>
+        </div>
+
+        <div
+          className={`rounded-xl border p-5 shadow-2xs ${
+            hasOvertime ? 'border-indigo-200 bg-indigo-50/70' : 'border-slate-200 bg-white'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span
+              className={`text-xs font-semibold tracking-wider uppercase ${
+                hasOvertime ? 'text-indigo-800' : 'text-slate-500'
+              }`}
+            >
+              Overtime (OT) Hours
+            </span>
+            <Flame className={`h-4 w-4 ${hasOvertime ? 'text-indigo-600' : 'text-slate-400'}`} />
+          </div>
+          <p
+            className={`mt-2 text-2xl font-bold ${
+              hasOvertime ? 'text-indigo-950' : 'text-slate-900'
+            }`}
+          >
+            {formatDurationMinutes(summary.overtimeMinutes)}
+          </p>
+          <p className={`mt-1 text-xs ${hasOvertime ? 'text-indigo-700' : 'text-slate-500'}`}>
+            {summary.overtimeHours.toFixed(2)} hrs (&gt;{summary.standardDailyHours}h/day)
           </p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-              Days Worked
+              Days &amp; Sessions
             </span>
             <Calendar className="h-4 w-4 text-slate-400" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">{summary.totalDaysWorked}</p>
-          <p className="mt-1 text-xs text-slate-500">In {periodLabel}</p>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-              Total Sessions
+          <p className="mt-2 text-2xl font-bold text-slate-900">
+            {summary.totalDaysWorked}{' '}
+            <span className="text-sm font-medium text-slate-500">
+              {summary.totalDaysWorked === 1 ? 'day' : 'days'}
             </span>
-            <Layers className="h-4 w-4 text-slate-400" />
-          </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">{summary.totalSessions}</p>
-          <p className="mt-1 text-xs text-slate-500">Check-in / check-out entries</p>
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            {summary.totalSessions} {summary.totalSessions === 1 ? 'session' : 'sessions'} in{' '}
+            {periodLabel}
+          </p>
         </div>
 
         <div

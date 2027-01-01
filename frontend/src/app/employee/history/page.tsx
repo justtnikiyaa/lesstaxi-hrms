@@ -68,9 +68,14 @@ export default async function EmployeeHistoryPage({ searchParams }: EmployeeHist
   const initialHistory: AttendanceHistoryData = historyData ?? {
     records: [],
     summary: {
+      standardDailyHours: 8,
       totalDays: 0,
       totalMinutes: 0,
       totalHours: 0,
+      regularMinutes: 0,
+      regularHours: 0,
+      overtimeMinutes: 0,
+      overtimeHours: 0,
     },
   };
 

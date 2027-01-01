@@ -64,6 +64,11 @@ export function DailyAttendanceTable({ report }: DailyAttendanceTableProps) {
                       {formatDurationMinutes(day.totalMinutes)}
                     </p>
                     <p className="text-xs text-slate-500">{day.totalHours.toFixed(2)} hrs</p>
+                    {day.overtimeMinutes > 0 && (
+                      <span className="mt-1 inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-indigo-600/20">
+                        +{formatDurationMinutes(day.overtimeMinutes)} OT
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -118,6 +123,11 @@ export function DailyAttendanceTable({ report }: DailyAttendanceTableProps) {
                 </p>
                 <p className="text-xs font-medium text-slate-600">
                   {summary.totalHours.toFixed(2)} hrs
+                  {summary.overtimeMinutes > 0 && (
+                    <span className="ml-1.5 font-semibold text-indigo-700">
+                      (&middot; {formatDurationMinutes(summary.overtimeMinutes)} OT)
+                    </span>
+                  )}
                 </p>
               </div>
             </div>
@@ -131,6 +141,7 @@ export function DailyAttendanceTable({ report }: DailyAttendanceTableProps) {
                   <th className="px-6 py-3.5">Date</th>
                   <th className="px-6 py-3.5">Sessions (Check In &rarr; Check Out)</th>
                   <th className="px-6 py-3.5 text-center">Sessions</th>
+                  <th className="px-6 py-3.5 text-right">OT (&gt;{summary.standardDailyHours}h)</th>
                   <th className="px-6 py-3.5 text-right">Total Hours / Day</th>
                 </tr>
               </thead>
@@ -181,6 +192,20 @@ export function DailyAttendanceTable({ report }: DailyAttendanceTableProps) {
                       {day.sessions.length}
                     </td>
                     <td className="px-6 py-4 text-right align-top whitespace-nowrap">
+                      {day.overtimeMinutes > 0 ? (
+                        <div>
+                          <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-600/20">
+                            +{formatDurationMinutes(day.overtimeMinutes)}
+                          </span>
+                          <p className="mt-0.5 text-xs text-indigo-600">
+                            {day.overtimeHours.toFixed(2)} hrs
+                          </p>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">0m</span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 text-right align-top whitespace-nowrap">
                       <p className="font-semibold text-slate-900">
                         {formatDurationMinutes(day.totalMinutes)}
                       </p>
@@ -195,6 +220,18 @@ export function DailyAttendanceTable({ report }: DailyAttendanceTableProps) {
                     Monthly Total ({summary.totalDaysWorked}{' '}
                     {summary.totalDaysWorked === 1 ? 'day' : 'days'}, {summary.totalSessions}{' '}
                     {summary.totalSessions === 1 ? 'session' : 'sessions'})
+                  </td>
+                  <td className="px-6 py-4 text-right whitespace-nowrap">
+                    <p
+                      className={`text-sm font-bold ${
+                        summary.overtimeMinutes > 0 ? 'text-indigo-700' : 'text-slate-500'
+                      }`}
+                    >
+                      {formatDurationMinutes(summary.overtimeMinutes)}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {summary.overtimeHours.toFixed(2)} hrs OT
+                    </p>
                   </td>
                   <td className="px-6 py-4 text-right whitespace-nowrap">
                     <p className="text-base font-bold text-slate-900">

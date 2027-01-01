@@ -14,8 +14,13 @@ export interface AttendanceDay {
     checkIn: string;
   } | null;
   sessions: AttendanceSession[];
+  standardDailyHours: number;
   totalMinutes: number;
   totalHours: number;
+  regularMinutes: number;
+  regularHours: number;
+  overtimeMinutes: number;
+  overtimeHours: number;
 }
 
 export interface TodayAttendanceData {
@@ -29,9 +34,14 @@ export interface AttendanceActionData {
 }
 
 export interface AttendanceHistorySummary {
+  standardDailyHours: number;
   totalDays: number;
   totalMinutes: number;
   totalHours: number;
+  regularMinutes: number;
+  regularHours: number;
+  overtimeMinutes: number;
+  overtimeHours: number;
 }
 
 export interface AttendanceHistoryData {

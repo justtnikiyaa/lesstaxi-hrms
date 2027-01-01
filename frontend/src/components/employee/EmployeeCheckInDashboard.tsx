@@ -232,6 +232,12 @@ export function EmployeeCheckInDashboard({ user, initialToday }: EmployeeCheckIn
             <p className="mt-0.5 text-xs text-slate-500">
               {today.totalHours.toFixed(2)} hrs{today.isCheckedIn ? ' (excludes open session)' : ''}
             </p>
+            {today.overtimeMinutes > 0 && (
+              <span className="mt-1.5 inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-indigo-600/20">
+                Includes +{formatDurationMinutes(today.overtimeMinutes)} OT (&gt;
+                {today.standardDailyHours}h/day)
+              </span>
+            )}
           </div>
 
           <div className="flex flex-col justify-between p-5">

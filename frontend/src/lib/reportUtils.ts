@@ -63,6 +63,8 @@ export function buildMonthlyReportCsv(report: MonthlyAttendanceReportData): stri
       'Date',
       'Sessions',
       'Open Session',
+      'Regular Hours',
+      'Overtime (OT) Hours',
       'Daily Total (Formatted)',
       'Daily Total (Hours)',
     ],
@@ -85,6 +87,8 @@ export function buildMonthlyReportCsv(report: MonthlyAttendanceReportData): stri
       day.date,
       sessionsText,
       day.hasOpenSession ? 'Yes' : 'No',
+      day.regularHours.toFixed(2),
+      day.overtimeHours.toFixed(2),
       formatDurationMinutes(day.totalMinutes),
       day.totalHours.toFixed(2),
     ]);
@@ -97,7 +101,9 @@ export function buildMonthlyReportCsv(report: MonthlyAttendanceReportData): stri
     `Days Worked: ${report.summary.totalDaysWorked}`,
     `Sessions: ${report.summary.totalSessions}`,
     `Open Sessions: ${report.summary.openSessionsCount}`,
-    '',
+    `Standard: ${report.summary.standardDailyHours}h/day`,
+    report.summary.regularHours.toFixed(2),
+    report.summary.overtimeHours.toFixed(2),
     formatDurationMinutes(report.summary.totalMinutes),
     report.summary.totalHours.toFixed(2),
   ]);

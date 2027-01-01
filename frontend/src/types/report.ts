@@ -31,14 +31,23 @@ export interface ReportDailyRecord {
   hasOpenSession: boolean;
   totalMinutes: number;
   totalHours: number;
+  regularMinutes: number;
+  regularHours: number;
+  overtimeMinutes: number;
+  overtimeHours: number;
 }
 
 export interface ReportSummary {
+  standardDailyHours: number;
   totalDaysWorked: number;
   totalSessions: number;
   openSessionsCount: number;
   totalMinutes: number;
   totalHours: number;
+  regularMinutes: number;
+  regularHours: number;
+  overtimeMinutes: number;
+  overtimeHours: number;
 }
 
 export interface MonthlyAttendanceReportData {

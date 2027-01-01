@@ -17,7 +17,7 @@ A full-stack HR & Attendance Management System built for **LessTaxi**, featuring
 - **Employee Directory (`/admin/dashboard`)**: Summary metrics, debounced search by name, active/inactive status filters, and quick actions (View, Edit, Deactivate/Activate).
 - **Employee Onboarding (`/admin/employees/new`)**: Auto-generates immutable sequential IDs (`EMP0001`, `EMP0002`, ...) and a 10-character temporary password displayed once in a copyable banner.
 - **Employee Profile & Editing (`/admin/employees/[id]`, `/admin/employees/[id]/edit`)**: Full profile overview, status management, and direct link to that employee's monthly attendance report.
-- **Monthly Attendance Reports (`/admin/reports`)**: Select any employee (including deactivated employees for historical audits), month, and year to view daily check-in/check-out sessions, open-session warnings, daily/monthly total hours, and one-click **CSV export**.
+- **Monthly Attendance Reports (`/admin/reports`)**: Select any employee (including deactivated employees for historical audits) and month to view daily check-in/check-out sessions, open-session warnings, regular vs. **overtime (OT) hours** (beyond configurable daily standard, default 8h/day), monthly total hours, and one-click **CSV export**.
 
 ### Employee Portal (`/employee/*`)
 - **Shared Employee Navbar**: Responsive top navigation bar linking **Dashboard** (`/employee/dashboard`) and **Attendance History** (`/employee/history`).
@@ -151,6 +151,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `JWT_EXPIRES_IN` | No | `7d` | Token lifetime (e.g. `7d`, `24h`) |
 | `CORS_ORIGIN` | No | `http://localhost:3000` | Comma-separated list of allowed frontend origins |
 | `APP_TIMEZONE` | No | `Asia/Colombo` | IANA timezone used to bucket daily attendance (`YYYY-MM-DD`) |
+| `STANDARD_WORK_HOURS_PER_DAY` | No | `8` | Standard daily hours threshold before overtime (OT) hours accrue |
 | `SEED_ADMIN_NAME` | No | `System Administrator` | Admin display name for `npm run seed` |
 | `SEED_ADMIN_EMAIL` | No | `admin@lesstaxi.com` | Admin email for `npm run seed` |
 | `SEED_ADMIN_PASSWORD` | No | `Admin@1234` | Admin password for `npm run seed` |

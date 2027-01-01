@@ -26,8 +26,13 @@ export default async function EmployeeDashboardPage() {
     isCheckedIn: false,
     activeSession: null,
     sessions: [],
+    standardDailyHours: 8,
     totalMinutes: 0,
     totalHours: 0,
+    regularMinutes: 0,
+    regularHours: 0,
+    overtimeMinutes: 0,
+    overtimeHours: 0,
   };
 
   return <EmployeeCheckInDashboard user={user} initialToday={initialToday} />;
