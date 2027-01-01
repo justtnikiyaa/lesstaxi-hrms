@@ -86,7 +86,7 @@ lesstaxi-hrms/
 ### 1. Clone the Repository
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/justtnikiyaa/lesstaxi-hrms.git
 cd lesstaxi-hrms
 ```
 
@@ -101,11 +101,11 @@ Edit `backend/.env` and set your `MONGO_URI` and a strong `JWT_SECRET`.
 
 > **macOS note:** macOS AirPlay Receiver uses port `5000` by default. If you are on macOS, set `PORT=5001` in `backend/.env` and point `frontend/.env.local` to `http://localhost:5001/api`.
 
-Install dependencies, seed the initial Admin user, and start the dev server:
+Install dependencies, seed the database (Admin only with `npm run seed`, or Admin + Sample Employees + multi-session attendance data with `npm run seed:demo`), and start the dev server:
 
 ```bash
 npm install
-npm run seed
+npm run seed:demo
 npm run dev
 ```
 
@@ -167,14 +167,16 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Sample Credentials & User Flow
 
-### Default Seeded Admin Account
-Created by running `npm run seed` inside `/backend`:
+### Default Seeded Test Accounts
+Created idempotently by running `npm run seed:demo` inside `/backend` (test credentials only):
 
-| Role | Email | Password | Employee ID |
+| Role | Email | Password | Notes |
 | --- | --- | --- | --- |
-| **Admin** | `admin@lesstaxi.com` | `Admin@1234` | `EMP0001` |
+| **Admin** | `admin@lesstaxi.com` | `Admin@1234` | Full access to `/admin/dashboard`, Employee CRUD, and `/admin/reports` |
+| **Employee** | `employee@lesstaxi.com` | `Employee@1234` | Ready-to-use employee account with sample multi-session attendance records |
+| **Employee (First-Login Demo)** | `new.employee@lesstaxi.com` | `Temp@1234` | Has `mustChangePassword: true` to test the mandatory `/change-password` flow |
 
-### Employee Onboarding Flow
+### Employee Onboarding Flow (Admin-Created)
 1. Sign in as **Admin** at `/login`.
 2. Navigate to **Add Employee** (`/admin/employees/new`) and create an employee.
 3. Copy the one-time **Temporary Password** displayed in the confirmation banner.
@@ -215,6 +217,7 @@ Base URL: `/api`
 - `npm run build` — Compile TypeScript to `dist/`
 - `npm start` — Run compiled production server (`node dist/server.js`)
 - `npm run seed` — Seed initial Admin user (idempotent)
+- `npm run seed:demo` — Seed Admin + sample Employee accounts + multi-session attendance history (idempotent)
 - `npm run typecheck` / `npm run lint` / `npm run format`
 
 ### Frontend (`/frontend`)
