@@ -51,6 +51,26 @@ export function minutesToHours(minutes: number): number {
   return Number((minutes / 60).toFixed(2));
 }
 
+export function splitRegularAndOvertimeMinutes(
+  totalMinutes: number,
+  standardDailyHours: number = env.standardWorkHoursPerDay,
+): {
+  regularMinutes: number;
+  overtimeMinutes: number;
+  regularHours: number;
+  overtimeHours: number;
+} {
+  const thresholdMinutes = Math.round(standardDailyHours * 60);
+  const regularMinutes = Math.min(totalMinutes, thresholdMinutes);
+  const overtimeMinutes = Math.max(0, totalMinutes - thresholdMinutes);
+  return {
+    regularMinutes,
+    overtimeMinutes,
+    regularHours: minutesToHours(regularMinutes),
+    overtimeHours: minutesToHours(overtimeMinutes),
+  };
+}
+
 export interface FormattedSession {
   id: string;
   checkIn: Date;
@@ -64,8 +84,13 @@ export interface FormattedAttendanceDay {
   isCheckedIn: boolean;
   activeSession: { id: string; checkIn: Date } | null;
   sessions: FormattedSession[];
+  standardDailyHours: number;
   totalMinutes: number;
   totalHours: number;
+  regularMinutes: number;
+  regularHours: number;
+  overtimeMinutes: number;
+  overtimeHours: number;
 }
 
 export function formatAttendanceRecord(
@@ -76,6 +101,8 @@ export function formatAttendanceRecord(
   } | null,
   fallbackDate: string,
 ): FormattedAttendanceDay {
+  const standardDailyHours = env.standardWorkHoursPerDay;
+
   if (!doc) {
     return {
       id: null,
@@ -83,8 +110,13 @@ export function formatAttendanceRecord(
       isCheckedIn: false,
       activeSession: null,
       sessions: [],
+      standardDailyHours,
       totalMinutes: 0,
       totalHours: 0,
+      regularMinutes: 0,
+      regularHours: 0,
+      overtimeMinutes: 0,
+      overtimeHours: 0,
     };
   }
 
@@ -107,13 +139,17 @@ export function formatAttendanceRecord(
     });
   }
 
+  const breakdown = splitRegularAndOvertimeMinutes(totalMinutes, standardDailyHours);
+
   return {
     id: doc._id.toString(),
     date: doc.date,
     isCheckedIn: activeSession !== null,
     activeSession,
     sessions,
+    standardDailyHours,
     totalMinutes,
     totalHours: minutesToHours(totalMinutes),
+    ...breakdown,
   };
 }

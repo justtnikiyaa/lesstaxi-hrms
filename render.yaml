@@ -20,3 +20,5 @@ services:
         sync: false
       - key: APP_TIMEZONE
         value: Asia/Colombo
+      - key: STANDARD_WORK_HOURS_PER_DAY
+        value: 8

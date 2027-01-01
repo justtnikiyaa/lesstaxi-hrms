@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
+import { env } from '../config/env';
 import { Attendance } from '../models';
 import { AppError } from '../utils/AppError';
 import {
@@ -164,15 +165,22 @@ export async function getAttendanceHistory(
     const docs = await Attendance.find(filter).sort({ date: -1 }).limit(limit);
     const records = docs.map((doc) => formatAttendanceRecord(doc, doc.date));
     const totalMinutes = records.reduce((sum, r) => sum + r.totalMinutes, 0);
+    const regularMinutes = records.reduce((sum, r) => sum + r.regularMinutes, 0);
+    const overtimeMinutes = records.reduce((sum, r) => sum + r.overtimeMinutes, 0);
 
     res.status(200).json({
       success: true,
       data: {
         records,
         summary: {
+          standardDailyHours: env.standardWorkHoursPerDay,
           totalDays: records.length,
           totalMinutes,
           totalHours: minutesToHours(totalMinutes),
+          regularMinutes,
+          regularHours: minutesToHours(regularMinutes),
+          overtimeMinutes,
+          overtimeHours: minutesToHours(overtimeMinutes),
         },
       },
     });

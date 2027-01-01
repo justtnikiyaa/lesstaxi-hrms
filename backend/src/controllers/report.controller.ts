@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
+import { env } from '../config/env';
 import { Attendance, User } from '../models';
 import { AppError } from '../utils/AppError';
 import { getMonthDateRange } from '../utils/attendance';
@@ -41,7 +42,12 @@ export async function getMonthlyAttendanceReport(
       date: { $gte: startDate, $lte: endDate },
     }).sort({ date: 1 });
 
+    const standardDailyHours = env.standardWorkHoursPerDay;
+    const standardDailyMs = standardDailyHours * 3600000;
+
     let monthTotalMs = 0;
+    let monthRegularMs = 0;
+    let monthOvertimeMs = 0;
     let totalSessions = 0;
     let openSessionsCount = 0;
 
@@ -78,7 +84,12 @@ export async function getMonthlyAttendanceReport(
         };
       });
 
+      const dayRegularMs = Math.min(dayTotalMs, standardDailyMs);
+      const dayOvertimeMs = Math.max(0, dayTotalMs - standardDailyMs);
+
       monthTotalMs += dayTotalMs;
+      monthRegularMs += dayRegularMs;
+      monthOvertimeMs += dayOvertimeMs;
 
       return {
         date: doc.date,
@@ -86,6 +97,10 @@ export async function getMonthlyAttendanceReport(
         hasOpenSession,
         totalMinutes: msToMinutes(dayTotalMs),
         totalHours: msToHours(dayTotalMs),
+        regularMinutes: msToMinutes(dayRegularMs),
+        regularHours: msToHours(dayRegularMs),
+        overtimeMinutes: msToMinutes(dayOvertimeMs),
+        overtimeHours: msToHours(dayOvertimeMs),
       };
     });
 
@@ -110,11 +125,16 @@ export async function getMonthlyAttendanceReport(
         },
         dailyRecords,
         summary: {
+          standardDailyHours,
           totalDaysWorked: dailyRecords.length,
           totalSessions,
           openSessionsCount,
           totalMinutes: msToMinutes(monthTotalMs),
           totalHours: msToHours(monthTotalMs),
+          regularMinutes: msToMinutes(monthRegularMs),
+          regularHours: msToHours(monthRegularMs),
+          overtimeMinutes: msToMinutes(monthOvertimeMs),
+          overtimeHours: msToHours(monthOvertimeMs),
         },
       },
     });
