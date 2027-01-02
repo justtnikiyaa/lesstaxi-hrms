@@ -70,13 +70,4 @@ export const env = {
   standardWorkHoursPerDay: positiveNumber('STANDARD_WORK_HOURS_PER_DAY', 8, 24),
   salaryCurrency: (process.env.SALARY_CURRENCY ?? 'LKR').trim().toUpperCase(),
   overtimeRateMultiplier: positiveNumber('OVERTIME_RATE_MULTIPLIER', 1.5, 5),
-  appUrl: (process.env.APP_URL ?? corsOrigins[0] ?? 'http://localhost:3000').replace(/\/+$/, ''),
-  smtp: {
-    host: (process.env.SMTP_HOST ?? '').trim(),
-    port: Number(process.env.SMTP_PORT) || 587,
-    secure: process.env.SMTP_SECURE === 'true',
-    user: (process.env.SMTP_USER ?? '').trim(),
-    pass: (process.env.SMTP_PASS ?? '').trim(),
-    from: (process.env.SMTP_FROM ?? 'LessTaxi HRMS <no-reply@lesstaxi.com>').trim(),
-  },
 } as const;

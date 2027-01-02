@@ -1,7 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { User } from '../models';
 import { AppError } from '../utils/AppError';
-import { sendEmployeeCredentialsEmail } from '../utils/mailer';
 import { hashPassword } from '../utils/password';
 import { generateTempPassword } from '../utils/tempPassword';
 import {
@@ -76,19 +75,11 @@ export async function createEmployee(
       isActive: true,
     });
 
-    const emailDelivery = await sendEmployeeCredentialsEmail({
-      to: employee.email,
-      fullName: employee.fullName,
-      employeeId: employee.employeeId,
-      temporaryPassword,
-    });
-
     res.status(201).json({
       success: true,
       data: {
         employee: formatEmployee(employee),
         temporaryPassword,
-        emailDelivery,
       },
     });
   } catch (err) {

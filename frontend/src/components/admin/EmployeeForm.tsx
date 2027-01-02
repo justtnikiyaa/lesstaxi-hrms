@@ -10,8 +10,6 @@ import {
   Copy,
   KeyRound,
   Loader2,
-  Mail,
-  MailCheck,
   Save,
   UserPlus,
   X,
@@ -191,23 +189,6 @@ export function EmployeeForm({ mode, initialEmployee }: EmployeeFormProps) {
                   Share this temporary password securely with the employee. It is shown only once,
                   and they will be required to change it on first login.
                 </p>
-
-                {createdResult.emailDelivery && (
-                  <div
-                    className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs ${
-                      createdResult.emailDelivery.sent
-                        ? 'border-emerald-200 bg-white text-emerald-800'
-                        : 'border-amber-200 bg-amber-50 text-amber-900'
-                    }`}
-                  >
-                    {createdResult.emailDelivery.sent ? (
-                      <MailCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                    ) : (
-                      <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
-                    )}
-                    <span>{createdResult.emailDelivery.message}</span>
-                  </div>
-                )}
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <Link

@@ -30,14 +30,7 @@ export interface EmployeeListData {
   total: number;
 }
 
-export interface EmailDeliveryResult {
-  sent: boolean;
-  configured: boolean;
-  message: string;
-}
-
 export interface CreateEmployeeData {
   employee: Employee;
   temporaryPassword: string;
-  emailDelivery?: EmailDeliveryResult;
 }
