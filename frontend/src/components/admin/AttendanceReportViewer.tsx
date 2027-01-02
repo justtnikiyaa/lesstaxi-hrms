@@ -9,6 +9,7 @@ import {
   ChevronRight,
   FileBarChart2,
   FileSpreadsheet,
+  FileText,
   Loader2,
   RefreshCw,
   User,
@@ -16,6 +17,7 @@ import {
   Users,
 } from 'lucide-react';
 import { AllEmployeesReportTable } from '@/components/admin/reports/AllEmployeesReportTable';
+import { DailyHoursChart, TeamHoursChart } from '@/components/admin/reports/AttendanceCharts';
 import { DailyAttendanceTable } from '@/components/admin/reports/DailyAttendanceTable';
 import { ReportFilterBar } from '@/components/admin/reports/ReportFilterBar';
 import { ReportSummaryCards } from '@/components/admin/reports/ReportSummaryCards';
@@ -79,6 +81,8 @@ export function AttendanceReportViewer({
   const [isLoadingAll, setIsLoadingAll] = useState(false);
   const [allError, setAllError] = useState<string | null>(null);
   const [isExportingExcel, setIsExportingExcel] = useState(false);
+  const [isExportingSinglePdf, setIsExportingSinglePdf] = useState(false);
+  const [isExportingAllPdf, setIsExportingAllPdf] = useState(false);
 
   const allAbortRef = useRef<AbortController | null>(null);
 
@@ -211,6 +215,91 @@ export function AttendanceReportViewer({
     }
   }
 
+  async function handleExportSinglePdf() {
+    if (!report) return;
+    setIsExportingSinglePdf(true);
+    try {
+      const params = new URLSearchParams({
+        employeeId: report.employee.id,
+        month: String(report.period.month),
+        year: String(report.period.year),
+      });
+      const res = await fetch(`/api/reports/attendance/pdf?${params.toString()}`, {
+        cache: 'no-store',
+      });
+
+      if (!res.ok) {
+        const contentType = res.headers.get('content-type') ?? '';
+        let message = 'Unable to export PDF report.';
+        if (contentType.includes('application/json')) {
+          const payload = (await res.json()) as ApiErrorResponse;
+          message = getApiErrorMessage(payload, message);
+        }
+        toast.error(message);
+        return;
+      }
+
+      const blob = await res.blob();
+      const filename = `attendance-${report.employee.employeeId}-${report.period.monthKey}.pdf`;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.success(`Exported ${filename}`);
+    } catch {
+      toast.error('Network error while generating the PDF report.');
+    } finally {
+      setIsExportingSinglePdf(false);
+    }
+  }
+
+  async function handleExportAllPdf() {
+    setIsExportingAllPdf(true);
+    try {
+      const params = new URLSearchParams({
+        month: String(selectedMonth),
+        year: String(selectedYear),
+        status: scope === 'all' ? statusFilter : 'all',
+      });
+      const res = await fetch(`/api/reports/attendance/export-pdf?${params.toString()}`, {
+        cache: 'no-store',
+      });
+
+      if (!res.ok) {
+        const contentType = res.headers.get('content-type') ?? '';
+        let message = 'Unable to export all-employees PDF report.';
+        if (contentType.includes('application/json')) {
+          const payload = (await res.json()) as ApiErrorResponse;
+          message = getApiErrorMessage(payload, message);
+        }
+        toast.error(message);
+        return;
+      }
+
+      const blob = await res.blob();
+      const filename = `lesstaxi-attendance-${monthValue}.pdf`;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.success(`Exported ${filename}`);
+    } catch {
+      toast.error('Network error while generating the PDF report.');
+    } finally {
+      setIsExportingAllPdf(false);
+    }
+  }
+
   function handleDrillDownToEmployee(employeeId: string) {
     setScope('single');
     selectEmployee(employeeId);
@@ -246,28 +335,45 @@ export function AttendanceReportViewer({
 
   return (
     <div className="space-y-6">
-      {/* Page Header + All-Employees Excel Export */}
+      {/* Page Header + All-Employees Exports */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Attendance Reports</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Review daily check-in/check-out sessions, overtime hours, and export team Excel sheets.
+            Review daily sessions, overtime, basic salary estimates, and export PDF, CSV, or Excel
+            reports.
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={isExportingExcel}
-          onClick={() => void handleExportAllExcel()}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {isExportingExcel ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <FileSpreadsheet className="h-4 w-4" />
-          )}
-          <span>{isExportingExcel ? 'Exporting Excel...' : 'Export All (Excel)'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={isExportingAllPdf}
+            onClick={() => void handleExportAllPdf()}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isExportingAllPdf ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileText className="h-4 w-4 text-red-600" />
+            )}
+            <span>{isExportingAllPdf ? 'Exporting PDF...' : 'Export All (PDF)'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={isExportingExcel}
+            onClick={() => void handleExportAllExcel()}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isExportingExcel ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileSpreadsheet className="h-4 w-4" />
+            )}
+            <span>{isExportingExcel ? 'Exporting Excel...' : 'Export All (Excel)'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Report Scope Tabs */}
@@ -306,6 +412,7 @@ export function AttendanceReportViewer({
             selectedEmployeeId={selectedEmployeeId}
             monthValue={monthValue}
             isLoadingReport={isLoadingReport}
+            isExportingPdf={isExportingSinglePdf}
             canExport={Boolean(report)}
             onEmployeeChange={selectEmployee}
             onMonthChange={selectMonthValue}
@@ -320,6 +427,7 @@ export function AttendanceReportViewer({
                 );
               }
             }}
+            onExportPdf={() => void handleExportSinglePdf()}
           />
 
           {error && (
@@ -351,6 +459,7 @@ export function AttendanceReportViewer({
           ) : (
             <div className="space-y-6">
               <ReportSummaryCards report={report} />
+              <DailyHoursChart report={report} />
               <DailyAttendanceTable report={report} />
             </div>
           )}
@@ -463,12 +572,17 @@ export function AttendanceReportViewer({
               <span>Loading all-employees attendance summary...</span>
             </div>
           ) : (
-            <AllEmployeesReportTable
-              data={allSummary}
-              isExporting={isExportingExcel}
-              onExportExcel={() => void handleExportAllExcel()}
-              onSelectEmployee={handleDrillDownToEmployee}
-            />
+            <div className="space-y-6">
+              <TeamHoursChart data={allSummary} />
+              <AllEmployeesReportTable
+                data={allSummary}
+                isExporting={isExportingExcel}
+                isExportingPdf={isExportingAllPdf}
+                onExportExcel={() => void handleExportAllExcel()}
+                onExportPdf={() => void handleExportAllPdf()}
+                onSelectEmployee={handleDrillDownToEmployee}
+              />
+            </div>
           )}
         </>
       )}

@@ -6,6 +6,7 @@ export interface Employee {
   phone: string;
   department: string;
   designation: string;
+  hourlyRate: number;
   role: 'employee' | 'admin';
   mustChangePassword: boolean;
   isActive: boolean;
@@ -19,6 +20,7 @@ export interface CreateEmployeePayload {
   phone?: string;
   department: string;
   designation: string;
+  hourlyRate?: number;
 }
 
 export type UpdateEmployeePayload = Partial<CreateEmployeePayload>;
@@ -28,7 +30,14 @@ export interface EmployeeListData {
   total: number;
 }
 
+export interface EmailDeliveryResult {
+  sent: boolean;
+  configured: boolean;
+  message: string;
+}
+
 export interface CreateEmployeeData {
   employee: Employee;
   temporaryPassword: string;
+  emailDelivery?: EmailDeliveryResult;
 }

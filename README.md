@@ -1,6 +1,6 @@
-# LessTaxi HRMS — Mini HR & Attendance Management System
+# LessTaxi HRMS - Mini HR & Attendance Management System
 
-A full-stack HR & Attendance Management System built for **LessTaxi**, featuring role-based Admin and Employee portals, secure JWT + httpOnly cookie BFF authentication, forced first-login password reset, multi-session daily check-in/check-out tracking, automatic overtime (OT) calculation, and monthly reporting with CSV & multi-sheet Excel (`.xlsx`) exports.
+A full-stack HR & Attendance Management System built for **LessTaxi**, featuring role-based Admin and Employee portals, secure JWT + httpOnly cookie BFF authentication, forced first-login password reset, optional SMTP onboarding credential emails, multi-session daily check-in/check-out tracking, automatic overtime (OT) and basic salary calculations, dashboard KPI cards and attendance charts, and monthly reporting with CSV, PDF, and multi-sheet Excel (`.xlsx`) exports.
 
 ---
 
@@ -10,9 +10,9 @@ All accounts below are **test credentials only** and are seeded idempotently by 
 
 | Role | Name | Email (Username) | Password | Purpose / What to Test |
 | --- | --- | --- | --- | --- |
-| **Admin** | System Administrator | `admin@lesstaxi.com` | `Admin@1234` | Manage employees (`/admin/dashboard`, add/edit/view/deactivate), view Single & All-Employees monthly reports (`/admin/reports`), view OT hours, export CSV & multi-sheet Excel (`.xlsx`) |
-| **Employee** | Kasun Perera | `employee@lesstaxi.com` | `Employee@1234` | Daily Check In / Check Out (`/employee/dashboard`), view multi-session & OT attendance history (`/employee/history` — sample records seeded in Dec 2026 & Jan 2027), view read-only profile & change password (`/employee/profile`) |
-| **Employee (First-Login Demo)** | Nimali Silva | `new.employee@lesstaxi.com` | `Temp@1234` | Account has `mustChangePassword: true` — signing in forces a password change at `/change-password` before granting access to `/employee/dashboard` |
+| **Admin** | System Administrator | `admin@lesstaxi.com` | `Admin@1234` | View live dashboard KPI cards & 7-day attendance chart, manage employees (`/admin/dashboard`, add/edit hourly rate/view/deactivate), view Single & All-Employees monthly reports with charts & basic salary estimates (`/admin/reports`), export CSV, PDF & multi-sheet Excel (`.xlsx`) |
+| **Employee** | Kasun Perera | `employee@lesstaxi.com` | `Employee@1234` | Daily Check In / Check Out (`/employee/dashboard`), view multi-session & OT attendance history (`/employee/history`, sample records seeded in Dec 2026 & Jan 2027), view read-only profile & change password (`/employee/profile`) |
+| **Employee (First-Login Demo)** | Nimali Silva | `new.employee@lesstaxi.com` | `Temp@1234` | Account has `mustChangePassword: true`: signing in forces a password change at `/change-password` before granting access to `/employee/dashboard` |
 
 > **Tip for testing Admin-created accounts:** Sign in as **Admin**, open **Add Employee** (`/admin/employees/new`), create a new employee, copy the one-time generated temporary password from the confirmation banner, sign out, and sign in with that new employee's email and temporary password.
 
@@ -25,13 +25,13 @@ All accounts below are **test credentials only** and are seeded idempotently by 
 - **Role-Based Access Control (RBAC)**: Strict route protection in both Express middleware (`authenticate`, `requireRole`, `requirePasswordChanged`) and Next.js proxy middleware (`src/proxy.ts`).
 - **Forced First-Login Password Change**: Newly created employees receive a one-time random temporary password and are required to change it before accessing the Employee portal.
 - **Account Activation / Deactivation**: Deactivated employees are immediately blocked from signing in or making API requests while preserving historical attendance records.
-- **Password & Input Hardening**: `bcryptjs` (10 salt rounds), `helmet`, trimmed multi-origin CORS, and Zod request validation across all endpoints.
+- **Password & Input Hardening**: `bcryptjs` (12 salt rounds), `helmet`, trimmed multi-origin CORS, rate limiting, NoSQL/XSS request sanitization, and Zod request validation across all endpoints.
 
 ### Admin Portal (`/admin/*`)
-- **Employee Directory (`/admin/dashboard`)**: Summary metrics, debounced search by name, active/inactive status filters, and quick actions (View, Edit, Deactivate/Activate).
-- **Employee Onboarding (`/admin/employees/new`)**: Auto-generates immutable sequential IDs (`EMP0001`, `EMP0002`, ...) and a 10-character temporary password displayed once in a copyable banner.
-- **Employee Profile & Editing (`/admin/employees/[id]`, `/admin/employees/[id]/edit`)**: Full profile overview, status management, and direct link to that employee's monthly attendance report.
-- **Monthly Attendance Reports (`/admin/reports`)**: View either a **Single Employee** breakdown or an **All Employees** team overview by month, showing daily check-in/check-out sessions, open-session warnings, regular vs. **overtime (OT) hours** (beyond configurable daily standard, default 8h/day), monthly total hours, single-employee **CSV export**, and full-company **multi-sheet Excel (`.xlsx`) export** (`Monthly Summary` + `Daily Attendance` sheets).
+- **Operations Dashboard & Directory (`/admin/dashboard`)**: Live KPI summary cards (Active Workforce, Present Today / Active Now, Monthly Hours & OT, Estimated Monthly Payroll), a **Last 7 Days Team Attendance** stacked bar chart, plus the employee directory with debounced search, active/inactive status filters, and quick actions (View, Edit, Deactivate/Activate).
+- **Employee Onboarding & Email Delivery (`/admin/employees/new`)**: Auto-generates immutable sequential IDs (`EMP0001`, `EMP0002`, ...) and a 10-character temporary password displayed once in a copyable banner, supports optional **Hourly Rate** configuration, and automatically sends login credentials via SMTP email (Nodemailer) when `SMTP_*` env vars are configured (falling back gracefully when unconfigured).
+- **Employee Profile & Editing (`/admin/employees/[id]`, `/admin/employees/[id]/edit`)**: Full profile overview including hourly rate, status management, and direct link to that employee's monthly attendance report.
+- **Monthly Attendance Reports, Charts & Basic Salary (`/admin/reports`)**: View either a **Single Employee** breakdown or an **All Employees** team overview by month, with daily/team stacked hours charts, daily check-in/check-out sessions, open-session warnings, regular vs. **overtime (OT) hours** (beyond configurable daily standard, default 8h/day), **basic salary calculations** (Regular Pay + OT Pay at configurable multiplier, default `1.5x` = Estimated Gross Salary), and **CSV**, **PDF** (single-employee & all-employees), and **multi-sheet Excel (`.xlsx`)** exports (`Monthly Summary` + `Daily Attendance` sheets).
 
 ### Employee Portal (`/employee/*`)
 - **Shared Employee Navbar**: Responsive top navigation bar linking **Dashboard** (`/employee/dashboard`), **Attendance History** (`/employee/history`), and **Profile** (`/employee/profile`).
@@ -46,7 +46,7 @@ All accounts below are **test credentials only** and are seeded idempotently by 
 
 | Layer | Technologies |
 | --- | --- |
-| **Backend (`/backend`)** | Node.js (18+), Express 5, TypeScript, MongoDB Atlas, Mongoose 9, JWT (`jsonwebtoken`), `bcryptjs`, Zod, Helmet, CORS, ESLint, Prettier |
+| **Backend (`/backend`)** | Node.js (18+), Express 5, TypeScript, MongoDB Atlas, Mongoose 9, JWT (`jsonwebtoken`), `bcryptjs`, Zod, Helmet, CORS, `write-excel-file`, `pdf-lib`, `nodemailer`, ESLint, Prettier |
 | **Frontend (`/frontend`)** | Next.js 16.5 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4, `lucide-react`, ESLint, Prettier |
 | **Database** | MongoDB Atlas (`lesstaxi-hrms`) |
 | **Deployment** | Render (Backend Web Service) + Vercel (Frontend Next.js App) |
@@ -167,6 +167,15 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `CORS_ORIGIN` | No | `http://localhost:3000` | Comma-separated list of allowed frontend origins |
 | `APP_TIMEZONE` | No | `Asia/Colombo` | IANA timezone used to bucket daily attendance (`YYYY-MM-DD`) |
 | `STANDARD_WORK_HOURS_PER_DAY` | No | `8` | Standard daily hours threshold before overtime (OT) hours accrue |
+| `SALARY_CURRENCY` | No | `LKR` | Currency code displayed in basic salary & payroll calculations |
+| `OVERTIME_RATE_MULTIPLIER` | No | `1.5` | Multiplier applied to hourly rate for overtime hours |
+| `APP_URL` | No | `http://localhost:3000` | Portal login URL included in onboarding credential emails |
+| `SMTP_HOST` | No | - | Optional SMTP host for automated credential email delivery |
+| `SMTP_PORT` | No | `587` | SMTP server port |
+| `SMTP_SECURE` | No | `false` | Use implicit TLS (`true` for port 465) |
+| `SMTP_USER` | No | - | SMTP authentication username |
+| `SMTP_PASS` | No | - | SMTP authentication password / app password |
+| `SMTP_FROM` | No | `LessTaxi HRMS <no-reply@lesstaxi.com>` | Sender address for onboarding credential emails |
 | `SEED_ADMIN_NAME` | No | `System Administrator` | Admin display name for `npm run seed` |
 | `SEED_ADMIN_EMAIL` | No | `admin@lesstaxi.com` | Admin email for `npm run seed` |
 | `SEED_ADMIN_PASSWORD` | No | `Admin@1234` | Admin password for `npm run seed` |
@@ -215,9 +224,12 @@ Base URL: `/api`
 | | `POST` | `/api/attendance/check-out` | Employee | Close active attendance session |
 | | `GET` | `/api/attendance/today` | Employee | Get today's sessions & status |
 | | `GET` | `/api/attendance/history` | Employee | Get attendance history (`?month=YYYY-MM` or `?startDate=&endDate=&limit=`) |
-| **Reports** | `GET` | `/api/reports/attendance` | Admin | Monthly single-employee report (`?employeeId=&month=&year=`) |
-| | `GET` | `/api/reports/attendance/summary` | Admin | Monthly all-employees summary (`?month=&year=&status=all\|active\|inactive`) |
+| **Reports** | `GET` | `/api/reports/dashboard` | Admin | Live dashboard KPI metrics, monthly payroll totals, and last 7 days team attendance trend |
+| | `GET` | `/api/reports/attendance` | Admin | Monthly single-employee report with OT & basic salary breakdown (`?employeeId=&month=&year=`) |
+| | `GET` | `/api/reports/attendance/pdf` | Admin | Download single-employee monthly attendance & salary PDF (`?employeeId=&month=&year=`) |
+| | `GET` | `/api/reports/attendance/summary` | Admin | Monthly all-employees summary with payroll totals (`?month=&year=&status=all\|active\|inactive`) |
 | | `GET` | `/api/reports/attendance/export` | Admin | Download all-employees multi-sheet Excel (`.xlsx`) workbook (`?month=&year=&status=`) |
+| | `GET` | `/api/reports/attendance/export-pdf` | Admin | Download all-employees monthly attendance & payroll PDF (`?month=&year=&status=`) |
 
 ---
 

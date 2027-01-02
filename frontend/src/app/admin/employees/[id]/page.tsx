@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import {
   ArrowLeft,
   BadgeCheck,
+  Banknote,
   Briefcase,
   Building,
   Calendar,
@@ -158,6 +159,21 @@ export default async function EmployeeProfilePage({ params }: EmployeeProfilePag
               Designation
             </dt>
             <dd className="mt-1.5 text-sm font-medium text-slate-900">{employee.designation}</dd>
+          </div>
+
+          <div className="rounded-xl bg-slate-50 p-4">
+            <dt className="flex items-center gap-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">
+              <Banknote className="h-4 w-4 text-slate-400" />
+              Hourly Rate
+            </dt>
+            <dd className="mt-1.5 text-sm font-medium text-slate-900">
+              {employee.hourlyRate > 0
+                ? `LKR ${employee.hourlyRate.toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })} / hr`
+                : 'Not set'}
+            </dd>
           </div>
 
           <div className="rounded-xl bg-slate-50 p-4">

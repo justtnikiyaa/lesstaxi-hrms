@@ -1,3 +1,20 @@
+export interface SalaryBreakdown {
+  currency: string;
+  hourlyRate: number;
+  overtimeMultiplier: number;
+  regularPay: number;
+  overtimePay: number;
+  grossPay: number;
+}
+
+export interface PayrollTotals {
+  currency: string;
+  overtimeMultiplier: number;
+  regularPay: number;
+  overtimePay: number;
+  grossPay: number;
+}
+
 export interface ReportEmployee {
   id: string;
   employeeId: string;
@@ -5,6 +22,7 @@ export interface ReportEmployee {
   email: string;
   department: string;
   designation: string;
+  hourlyRate: number;
   isActive: boolean;
 }
 
@@ -48,6 +66,7 @@ export interface ReportSummary {
   regularHours: number;
   overtimeMinutes: number;
   overtimeHours: number;
+  salary: SalaryBreakdown;
 }
 
 export interface MonthlyAttendanceReportData {
@@ -68,6 +87,7 @@ export interface AllEmployeesSummaryRow {
   regularHours: number;
   overtimeMinutes: number;
   overtimeHours: number;
+  salary: SalaryBreakdown;
 }
 
 export interface AllEmployeesTotals {
@@ -82,6 +102,7 @@ export interface AllEmployeesTotals {
   regularHours: number;
   overtimeMinutes: number;
   overtimeHours: number;
+  payroll: PayrollTotals;
 }
 
 export interface AllEmployeesReportSummaryData {
@@ -89,4 +110,36 @@ export interface AllEmployeesReportSummaryData {
   standardDailyHours: number;
   employees: AllEmployeesSummaryRow[];
   totals: AllEmployeesTotals;
+}
+
+export interface DashboardDailyTrend {
+  date: string;
+  label: string;
+  employeesPresent: number;
+  regularHours: number;
+  overtimeHours: number;
+  totalHours: number;
+}
+
+export interface AdminDashboardStatsData {
+  todayDate: string;
+  period: ReportPeriod;
+  workforce: {
+    totalEmployees: number;
+    activeEmployees: number;
+    inactiveEmployees: number;
+    pendingPasswordReset: number;
+  };
+  today: {
+    presentToday: number;
+    checkedInNow: number;
+  };
+  month: {
+    totalHours: number;
+    regularHours: number;
+    overtimeHours: number;
+    totalSessions: number;
+    payroll: PayrollTotals;
+  };
+  last7Days: DashboardDailyTrend[];
 }

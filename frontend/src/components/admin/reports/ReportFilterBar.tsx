@@ -1,6 +1,14 @@
 'use client';
 
-import { Calendar, ChevronLeft, ChevronRight, Download, RefreshCw } from 'lucide-react';
+import {
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  FileText,
+  Loader2,
+  RefreshCw,
+} from 'lucide-react';
 import type { Employee } from '@/types/employee';
 
 interface ReportFilterBarProps {
@@ -9,6 +17,7 @@ interface ReportFilterBarProps {
   selectedEmployeeId: string;
   monthValue: string;
   isLoadingReport: boolean;
+  isExportingPdf: boolean;
   canExport: boolean;
   onEmployeeChange: (employeeId: string) => void;
   onMonthChange: (monthValue: string) => void;
@@ -16,6 +25,7 @@ interface ReportFilterBarProps {
   onResetCurrentMonth: () => void;
   onRefresh: () => void;
   onExportCsv: () => void;
+  onExportPdf: () => void;
 }
 
 export function ReportFilterBar({
@@ -24,6 +34,7 @@ export function ReportFilterBar({
   selectedEmployeeId,
   monthValue,
   isLoadingReport,
+  isExportingPdf,
   canExport,
   onEmployeeChange,
   onMonthChange,
@@ -31,6 +42,7 @@ export function ReportFilterBar({
   onResetCurrentMonth,
   onRefresh,
   onExportCsv,
+  onExportPdf,
 }: ReportFilterBarProps) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
@@ -114,12 +126,12 @@ export function ReportFilterBar({
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-2 lg:col-span-3 lg:justify-end">
+        <div className="flex flex-wrap items-center gap-2 lg:col-span-3 lg:justify-end">
           <button
             type="button"
             disabled={!selectedEmployeeId || isLoadingReport}
             onClick={onRefresh}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60 lg:flex-none"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60 lg:flex-none"
           >
             <RefreshCw className={`h-4 w-4 ${isLoadingReport ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -128,10 +140,23 @@ export function ReportFilterBar({
             type="button"
             disabled={!canExport}
             onClick={onExportCsv}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 lg:flex-none"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 lg:flex-none"
           >
             <Download className="h-4 w-4" />
             <span>CSV</span>
+          </button>
+          <button
+            type="button"
+            disabled={!canExport || isExportingPdf}
+            onClick={onExportPdf}
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 lg:flex-none"
+          >
+            {isExportingPdf ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileText className="h-4 w-4 text-red-600" />
+            )}
+            <span>PDF</span>
           </button>
         </div>
       </div>

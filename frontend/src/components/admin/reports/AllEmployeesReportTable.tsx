@@ -3,26 +3,33 @@
 import {
   AlertTriangle,
   ArrowUpRight,
+  Banknote,
   Clock,
   FileSpreadsheet,
+  FileText,
   Flame,
   Loader2,
   Users,
 } from 'lucide-react';
 import { formatDurationMinutes, getMonthLabel } from '@/lib/dateFormat';
+import { formatCurrency } from '@/lib/reportUtils';
 import type { AllEmployeesReportSummaryData } from '@/types/report';
 
 interface AllEmployeesReportTableProps {
   data: AllEmployeesReportSummaryData;
   isExporting: boolean;
+  isExportingPdf: boolean;
   onExportExcel: () => void;
+  onExportPdf: () => void;
   onSelectEmployee: (employeeId: string) => void;
 }
 
 export function AllEmployeesReportTable({
   data,
   isExporting,
+  isExportingPdf,
   onExportExcel,
+  onExportPdf,
   onSelectEmployee,
 }: AllEmployeesReportTableProps) {
   const { period, standardDailyHours, employees, totals } = data;
@@ -131,6 +138,59 @@ export function AllEmployeesReportTable({
         </div>
       </section>
 
+      {/* Team Basic Payroll Summary Strip */}
+      {totals.payroll && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
+          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700 ring-1 ring-amber-600/20">
+              <Banknote className="h-4 w-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Team Basic Payroll Estimate ({periodLabel})
+              </h3>
+              <p className="text-xs text-slate-500">
+                Aggregated from employee hourly rates with {totals.payroll.overtimeMultiplier}x
+                overtime multiplier.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="rounded-xl bg-slate-50 p-3.5">
+              <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                Total Regular Pay
+              </p>
+              <p className="mt-1 text-base font-bold text-slate-900 tabular-nums">
+                {formatCurrency(totals.payroll.regularPay, totals.payroll.currency)}
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-slate-50 p-3.5">
+              <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                Total Overtime Pay ({totals.payroll.overtimeMultiplier}x)
+              </p>
+              <p
+                className={`mt-1 text-base font-bold tabular-nums ${
+                  totals.payroll.overtimePay > 0 ? 'text-amber-800' : 'text-slate-900'
+                }`}
+              >
+                {formatCurrency(totals.payroll.overtimePay, totals.payroll.currency)}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-900 bg-slate-900 p-3.5 text-white">
+              <p className="text-[11px] font-semibold tracking-wider text-amber-400 uppercase">
+                Estimated Team Gross Pay
+              </p>
+              <p className="mt-1 text-lg font-bold text-white tabular-nums">
+                {formatCurrency(totals.payroll.grossPay, totals.payroll.currency)}
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* All Employees Summary Table */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
         <div className="flex flex-col gap-3 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -139,23 +199,37 @@ export function AllEmployeesReportTable({
               All Employees Attendance: {periodLabel}
             </h2>
             <p className="text-xs text-slate-500">
-              Includes both a summary sheet and detailed daily sessions when exported to Excel
-              (.xlsx).
+              Export as multi-sheet Excel (.xlsx) or print-ready PDF summary report.
             </p>
           </div>
-          <button
-            type="button"
-            disabled={isExporting || employees.length === 0}
-            onClick={onExportExcel}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-2xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isExporting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <FileSpreadsheet className="h-4 w-4" />
-            )}
-            <span>{isExporting ? 'Generating Excel...' : 'Download Excel (.xlsx)'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isExportingPdf || employees.length === 0}
+              onClick={onExportPdf}
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isExportingPdf ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileText className="h-4 w-4 text-red-600" />
+              )}
+              <span>{isExportingPdf ? 'Generating PDF...' : 'Download PDF'}</span>
+            </button>
+            <button
+              type="button"
+              disabled={isExporting || employees.length === 0}
+              onClick={onExportExcel}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-2xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isExporting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="h-4 w-4" />
+              )}
+              <span>{isExporting ? 'Generating Excel...' : 'Download Excel (.xlsx)'}</span>
+            </button>
+          </div>
         </div>
 
         {employees.length === 0 ? (
@@ -199,7 +273,7 @@ export function AllEmployeesReportTable({
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center text-xs">
+                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-center text-xs sm:grid-cols-4">
                     <div>
                       <p className="text-slate-500">Days</p>
                       <p className="mt-0.5 font-bold text-slate-900">{item.daysWorked}</p>
@@ -218,6 +292,14 @@ export function AllEmployeesReportTable({
                       <p className="text-slate-500">Total</p>
                       <p className="mt-0.5 font-bold text-slate-900">
                         {item.totalHours.toFixed(2)}h
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-slate-500">Est. Gross</p>
+                      <p className="mt-0.5 font-bold text-slate-900 tabular-nums">
+                        {item.salary.hourlyRate > 0
+                          ? formatCurrency(item.salary.grossPay, item.salary.currency)
+                          : '-'}
                       </p>
                     </div>
                   </div>
@@ -246,6 +328,7 @@ export function AllEmployeesReportTable({
                     <th className="px-5 py-3.5 text-right">Regular</th>
                     <th className="px-5 py-3.5 text-right">OT (&gt;{standardDailyHours}h)</th>
                     <th className="px-5 py-3.5 text-right">Total Hours</th>
+                    <th className="px-5 py-3.5 text-right">Est. Gross</th>
                     <th className="px-5 py-3.5 text-right">Details</th>
                   </tr>
                 </thead>
@@ -301,6 +384,20 @@ export function AllEmployeesReportTable({
                         </p>
                         <p className="text-xs text-slate-500">{item.totalHours.toFixed(2)} hrs</p>
                       </td>
+                      <td className="px-5 py-3.5 text-right whitespace-nowrap tabular-nums">
+                        {item.salary.hourlyRate > 0 ? (
+                          <>
+                            <p className="font-semibold text-slate-900">
+                              {formatCurrency(item.salary.grossPay, item.salary.currency)}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {formatCurrency(item.salary.hourlyRate, item.salary.currency)}/hr
+                            </p>
+                          </>
+                        ) : (
+                          <span className="text-xs text-slate-400">Rate not set</span>
+                        )}
+                      </td>
                       <td className="px-5 py-3.5 text-right">
                         <button
                           type="button"
@@ -348,6 +445,12 @@ export function AllEmployeesReportTable({
                       <p className="text-xs font-medium text-slate-600">
                         {totals.totalHours.toFixed(2)} hrs
                       </p>
+                    </td>
+                    <td className="px-5 py-4 text-right whitespace-nowrap tabular-nums">
+                      <p className="text-sm font-bold text-slate-900">
+                        {formatCurrency(totals.payroll.grossPay, totals.payroll.currency)}
+                      </p>
+                      <p className="text-xs text-slate-500">Est. Gross</p>
                     </td>
                     <td className="px-5 py-4" />
                   </tr>

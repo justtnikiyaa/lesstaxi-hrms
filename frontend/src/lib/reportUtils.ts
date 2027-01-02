@@ -44,6 +44,17 @@ export function getAverageDailyHours(totalHours: number, totalDaysWorked: number
   return (totalHours / totalDaysWorked).toFixed(2);
 }
 
+/**
+ * Formats a currency value with 2 decimal places and thousands separators.
+ */
+export function formatCurrency(amount: number, currency = 'LKR'): string {
+  const safe = Number.isFinite(amount) ? amount : 0;
+  return `${currency} ${safe.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
 function escapeCsvCell(value: string): string {
   // Neutralize CSV formula injection (CWE-1236) before RFC 4180 quoting.
   const neutralized = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
@@ -109,6 +120,22 @@ export function buildMonthlyReportCsv(report: MonthlyAttendanceReportData): stri
     formatDurationMinutes(report.summary.totalMinutes),
     report.summary.totalHours.toFixed(2),
   ]);
+
+  if (report.summary.salary) {
+    const s = report.summary.salary;
+    rows.push([
+      'Basic Salary Estimate',
+      `Hourly Rate: ${formatCurrency(s.hourlyRate, s.currency)}`,
+      `Regular Pay: ${formatCurrency(s.regularPay, s.currency)}`,
+      `OT Rate: ${s.overtimeMultiplier}x`,
+      `OT Pay: ${formatCurrency(s.overtimePay, s.currency)}`,
+      `Est. Gross Pay: ${formatCurrency(s.grossPay, s.currency)}`,
+      '',
+      '',
+      '',
+      '',
+    ]);
+  }
 
   return rows.map((row) => row.map(escapeCsvCell).join(',')).join('\n');
 }

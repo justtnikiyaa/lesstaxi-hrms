@@ -1,9 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { AlertTriangle, Calendar, Clock, ExternalLink, Flame } from 'lucide-react';
+import {
+  AlertTriangle,
+  Banknote,
+  Calendar,
+  Clock,
+  ExternalLink,
+  Flame,
+  Pencil,
+} from 'lucide-react';
 import { formatDurationMinutes, getMonthLabel } from '@/lib/dateFormat';
-import { getAverageDailyHours } from '@/lib/reportUtils';
+import { formatCurrency, getAverageDailyHours } from '@/lib/reportUtils';
 import type { MonthlyAttendanceReportData } from '@/types/report';
 
 interface ReportSummaryCardsProps {
@@ -173,6 +181,87 @@ export function ReportSummaryCards({ report }: ReportSummaryCardsProps) {
           </p>
         </div>
       </section>
+
+      {/* Basic Salary Estimate Strip */}
+      {summary.salary && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
+          <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700 ring-1 ring-amber-600/20">
+                <Banknote className="h-4 w-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Basic Salary Estimate</h3>
+                <p className="text-xs text-slate-500">
+                  Calculated from completed regular hours and {summary.salary.overtimeMultiplier}x
+                  overtime rate.
+                </p>
+              </div>
+            </div>
+
+            {summary.salary.hourlyRate === 0 && (
+              <Link
+                href={`/admin/employees/${employee.id}/edit`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-100"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                <span>Set Hourly Rate</span>
+              </Link>
+            )}
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="rounded-xl bg-slate-50 p-3.5">
+              <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                Hourly Rate
+              </p>
+              <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
+                {summary.salary.hourlyRate > 0
+                  ? `${formatCurrency(summary.salary.hourlyRate, summary.salary.currency)} / hr`
+                  : 'Not configured'}
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-slate-50 p-3.5">
+              <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                Regular Pay
+              </p>
+              <p className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
+                {formatCurrency(summary.salary.regularPay, summary.salary.currency)}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                {summary.regularHours.toFixed(2)} hrs
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-slate-50 p-3.5">
+              <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                OT Pay ({summary.salary.overtimeMultiplier}x)
+              </p>
+              <p
+                className={`mt-1 text-sm font-bold tabular-nums ${
+                  summary.salary.overtimePay > 0 ? 'text-amber-800' : 'text-slate-900'
+                }`}
+              >
+                {formatCurrency(summary.salary.overtimePay, summary.salary.currency)}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                {summary.overtimeHours.toFixed(2)} hrs
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-900 bg-slate-900 p-3.5 text-white">
+              <p className="text-[11px] font-semibold tracking-wider text-amber-400 uppercase">
+                Est. Gross Salary
+              </p>
+              <p className="mt-1 text-base font-bold text-white tabular-nums">
+                {formatCurrency(summary.salary.grossPay, summary.salary.currency)}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-300">{periodLabel}</p>
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

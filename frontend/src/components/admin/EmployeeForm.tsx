@@ -10,6 +10,8 @@ import {
   Copy,
   KeyRound,
   Loader2,
+  Mail,
+  MailCheck,
   Save,
   UserPlus,
   X,
@@ -32,6 +34,9 @@ export function EmployeeForm({ mode, initialEmployee }: EmployeeFormProps) {
   const [phone, setPhone] = useState(initialEmployee?.phone ?? '');
   const [department, setDepartment] = useState(initialEmployee?.department ?? '');
   const [designation, setDesignation] = useState(initialEmployee?.designation ?? '');
+  const [hourlyRate, setHourlyRate] = useState(
+    initialEmployee && initialEmployee.hourlyRate > 0 ? String(initialEmployee.hourlyRate) : '',
+  );
 
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -47,6 +52,12 @@ export function EmployeeForm({ mode, initialEmployee }: EmployeeFormProps) {
       return;
     }
 
+    const parsedRate = hourlyRate.trim() === '' ? 0 : Number(hourlyRate);
+    if (!Number.isFinite(parsedRate) || parsedRate < 0 || parsedRate > 1_000_000) {
+      setError('Hourly rate must be a valid number between 0 and 1,000,000.');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const body = {
@@ -55,6 +66,7 @@ export function EmployeeForm({ mode, initialEmployee }: EmployeeFormProps) {
         phone: phone.trim(),
         department: department.trim(),
         designation: designation.trim(),
+        hourlyRate: Math.round(parsedRate * 100) / 100,
       };
 
       if (mode === 'create') {
@@ -82,6 +94,7 @@ export function EmployeeForm({ mode, initialEmployee }: EmployeeFormProps) {
         setPhone('');
         setDepartment('');
         setDesignation('');
+        setHourlyRate('');
         toast.success(`Created employee ${payload.data.employee.employeeId}.`);
         router.refresh();
       } else if (initialEmployee) {
@@ -178,6 +191,23 @@ export function EmployeeForm({ mode, initialEmployee }: EmployeeFormProps) {
                   Share this temporary password securely with the employee. It is shown only once,
                   and they will be required to change it on first login.
                 </p>
+
+                {createdResult.emailDelivery && (
+                  <div
+                    className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs ${
+                      createdResult.emailDelivery.sent
+                        ? 'border-emerald-200 bg-white text-emerald-800'
+                        : 'border-amber-200 bg-amber-50 text-amber-900'
+                    }`}
+                  >
+                    {createdResult.emailDelivery.sent ? (
+                      <MailCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    ) : (
+                      <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                    )}
+                    <span>{createdResult.emailDelivery.message}</span>
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <Link
@@ -304,6 +334,27 @@ export function EmployeeForm({ mode, initialEmployee }: EmployeeFormProps) {
               placeholder="e.g. Software Engineer"
               className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 focus:outline-none"
             />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label htmlFor="hourlyRate" className="mb-1.5 block text-sm font-medium text-slate-700">
+              Hourly Rate (LKR / hr)
+            </label>
+            <input
+              id="hourlyRate"
+              name="hourlyRate"
+              type="number"
+              min="0"
+              max="1000000"
+              step="0.01"
+              value={hourlyRate}
+              onChange={(e) => setHourlyRate(e.target.value)}
+              placeholder="e.g. 1500.00"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 focus:outline-none sm:max-w-xs"
+            />
+            <p className="mt-1 text-xs text-slate-500">
+              Optional. Used for basic regular and overtime salary estimates in monthly reports.
+            </p>
           </div>
         </div>
 
