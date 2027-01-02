@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
-import { AdminSidebar } from '@/components/admin/AdminSidebar';
+import { AdminNavbar } from '@/components/admin/AdminNavbar';
 import { getCurrentUser } from '@/lib/serverAuth';
 
 export const instant = false;
@@ -11,5 +11,5 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   if (user.mustChangePassword) redirect('/change-password');
   if (user.role !== 'admin') redirect('/employee/dashboard');
 
-  return <AdminSidebar user={user}>{children}</AdminSidebar>;
+  return <AdminNavbar user={user}>{children}</AdminNavbar>;
 }
