@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { AUTH_COOKIE_NAME, MUST_CHANGE_COOKIE_NAME, getBackendApiUrl } from '@/lib/auth';
-import { createErrorResponse, parseJsonBody, proxyBackendRequest } from '@/lib/backendProxy';
+import { createErrorResponse } from '@/lib/backendProxy';
 
 export async function GET() {
   try {
@@ -34,10 +34,4 @@ export async function GET() {
       'Unable to reach the authentication server. Please try again.',
     );
   }
-}
-
-export async function PATCH(request: Request) {
-  const parsedBody = await parseJsonBody(request);
-  if (!parsedBody.ok) return parsedBody.response;
-  return proxyBackendRequest('/auth/me', { method: 'PATCH', body: parsedBody.data });
 }

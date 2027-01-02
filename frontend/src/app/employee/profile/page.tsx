@@ -5,7 +5,7 @@ import { getCurrentUser } from '@/lib/serverAuth';
 
 export const metadata: Metadata = {
   title: 'My Profile | LessTaxi HRMS',
-  description: 'Update your display name, phone number, and password.',
+  description: 'View your employee details and change your account password.',
 };
 
 export const instant = false;

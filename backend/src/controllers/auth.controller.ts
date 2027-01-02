@@ -3,7 +3,7 @@ import { User } from '../models';
 import { AppError } from '../utils/AppError';
 import { signAccessToken } from '../utils/jwt';
 import { hashPassword, verifyPassword } from '../utils/password';
-import { ChangePasswordInput, LoginInput, UpdateProfileInput } from '../validators/auth.validator';
+import { ChangePasswordInput, LoginInput } from '../validators/auth.validator';
 
 function formatUserResponse(user: {
   _id: { toString(): string };
@@ -125,37 +125,6 @@ export async function getMe(req: Request, res: Response, next: NextFunction): Pr
     res.status(200).json({
       success: true,
       data: {
-        user: formatUserResponse(user),
-      },
-    });
-  } catch (err) {
-    next(err);
-  }
-}
-
-export async function updateMe(req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    if (!req.user) {
-      throw new AppError('Authentication required', 401, 'UNAUTHORIZED');
-    }
-
-    const { fullName, phone } = req.body as UpdateProfileInput;
-
-    const user = await User.findById(req.user.userId);
-    if (!user) {
-      throw new AppError('User account not found', 404, 'USER_NOT_FOUND');
-    }
-
-    user.fullName = fullName;
-    if (phone !== undefined) {
-      user.phone = phone;
-    }
-    await user.save();
-
-    res.status(200).json({
-      success: true,
-      data: {
-        message: 'Profile updated successfully',
         user: formatUserResponse(user),
       },
     });

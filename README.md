@@ -11,7 +11,7 @@ All accounts below are **test credentials only** and are seeded idempotently by 
 | Role | Name | Email (Username) | Password | Purpose / What to Test |
 | --- | --- | --- | --- | --- |
 | **Admin** | System Administrator | `admin@lesstaxi.com` | `Admin@1234` | Manage employees (`/admin/dashboard`, add/edit/view/deactivate), view Single & All-Employees monthly reports (`/admin/reports`), view OT hours, export CSV & multi-sheet Excel (`.xlsx`) |
-| **Employee** | Kasun Perera | `employee@lesstaxi.com` | `Employee@1234` | Daily Check In / Check Out (`/employee/dashboard`), view multi-session & OT attendance history (`/employee/history` — sample records seeded in Dec 2026 & Jan 2027), update name/phone/password (`/employee/profile`) |
+| **Employee** | Kasun Perera | `employee@lesstaxi.com` | `Employee@1234` | Daily Check In / Check Out (`/employee/dashboard`), view multi-session & OT attendance history (`/employee/history` — sample records seeded in Dec 2026 & Jan 2027), view read-only profile & change password (`/employee/profile`) |
 | **Employee (First-Login Demo)** | Nimali Silva | `new.employee@lesstaxi.com` | `Temp@1234` | Account has `mustChangePassword: true` — signing in forces a password change at `/change-password` before granting access to `/employee/dashboard` |
 
 > **Tip for testing Admin-created accounts:** Sign in as **Admin**, open **Add Employee** (`/admin/employees/new`), create a new employee, copy the one-time generated temporary password from the confirmation banner, sign out, and sign in with that new employee's email and temporary password.
@@ -38,7 +38,7 @@ All accounts below are **test credentials only** and are seeded idempotently by 
 - **Live Daily Check-In / Check-Out (`/employee/dashboard`)**: Server-timestamped check-in and check-out with a live clock, active session elapsed timer, and support for multiple sessions per day.
 - **Today's Sessions (`/employee/dashboard`)**: Real-time breakdown of all sessions recorded today with durations.
 - **Attendance History (`/employee/history`)**: Filter personal attendance records by **Month** or custom **Date Range** with period & overtime totals.
-- **Self-Service Profile (`/employee/profile`)**: Update display name, phone number, and password securely while keeping HR-managed fields read-only.
+- **Employee Profile (`/employee/profile`)**: View read-only HR-managed employee details and change account password securely.
 
 ---
 
@@ -204,7 +204,6 @@ Base URL: `/api`
 | **Auth** | `POST` | `/api/auth/login` | Public | Authenticate & issue JWT |
 | | `POST` | `/api/auth/change-password` | Authenticated | Change password & clear `mustChangePassword` |
 | | `GET` | `/api/auth/me` | Authenticated | Fetch authenticated user profile |
-| | `PATCH` | `/api/auth/me` | Authenticated | Update own display name and phone number |
 | | `POST` | `/api/auth/logout` | Authenticated | Stateless logout acknowledgment |
 | **Employees** | `POST` | `/api/employees` | Admin | Create employee (returns one-time temp password) |
 | | `GET` | `/api/employees` | Admin | List employees (`?search=`, `?status=all\|active\|inactive`) |
