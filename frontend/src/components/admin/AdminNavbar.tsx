@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Building2, FileBarChart2, Menu, UserPlus, Users, X } from 'lucide-react';
+import { Building2, FileBarChart2, Menu, ShieldCheck, UserPlus, Users, X } from 'lucide-react';
 import { LegalFooter } from '@/components/LegalFooter';
 import { LogoutButton } from '@/components/LogoutButton';
 import type { AuthUser } from '@/types/auth';
@@ -13,7 +13,7 @@ interface AdminNavbarProps {
   children: ReactNode;
 }
 
-const NAV_ITEMS = [
+const BASE_NAV_ITEMS = [
   {
     href: '/admin/dashboard',
     label: 'Employees',
@@ -36,9 +36,18 @@ const NAV_ITEMS = [
   },
 ];
 
+const SUPER_ADMIN_NAV_ITEM = {
+  href: '/admin/admins',
+  label: 'Admins',
+  icon: ShieldCheck,
+  matches: (pathname: string) => pathname.startsWith('/admin/admins'),
+};
+
 export function AdminNavbar({ user, children }: AdminNavbarProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const isSuperAdmin = user.role === 'super_admin';
+  const navItems = isSuperAdmin ? [...BASE_NAV_ITEMS, SUPER_ADMIN_NAV_ITEM] : BASE_NAV_ITEMS;
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
@@ -63,7 +72,7 @@ export function AdminNavbar({ user, children }: AdminNavbarProps) {
             </Link>
 
             <nav className="hidden items-center gap-1 md:flex" aria-label="Admin navigation">
-              {NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = item.matches(pathname);
                 return (
@@ -89,7 +98,10 @@ export function AdminNavbar({ user, children }: AdminNavbarProps) {
             <div className="text-right">
               <p className="text-sm font-semibold text-slate-900">{user.fullName}</p>
               <p className="text-xs text-slate-500">
-                Administrator &middot;{' '}
+                <span className={isSuperAdmin ? 'font-semibold text-amber-700' : ''}>
+                  {isSuperAdmin ? 'Super Admin' : 'Administrator'}
+                </span>{' '}
+                &middot;{' '}
                 <span className="font-mono font-medium text-slate-600">{user.employeeId}</span>
               </p>
             </div>
@@ -113,7 +125,7 @@ export function AdminNavbar({ user, children }: AdminNavbarProps) {
         {mobileOpen && (
           <div className="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
             <nav className="space-y-1" aria-label="Mobile admin navigation">
-              {NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = item.matches(pathname);
                 return (
@@ -138,7 +150,10 @@ export function AdminNavbar({ user, children }: AdminNavbarProps) {
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-slate-900">{user.fullName}</p>
                 <p className="truncate text-xs text-slate-500">
-                  Administrator &middot; {user.employeeId}
+                  <span className={isSuperAdmin ? 'font-semibold text-amber-700' : ''}>
+                    {isSuperAdmin ? 'Super Admin' : 'Administrator'}
+                  </span>{' '}
+                  &middot; {user.employeeId}
                 </p>
               </div>
               <LogoutButton />

@@ -10,6 +10,7 @@ All accounts below are **test credentials only** and are seeded idempotently by 
 
 | Role | Name | Email (Username) | Password | Purpose / What to Test |
 | --- | --- | --- | --- | --- |
+| **Super Admin** | Super Administrator | `superadmin@lesstaxi.com` | `SuperAdmin@1234` | Full Admin access **plus** exclusive **Admins** management (`/admin/admins`) to create, edit, deactivate, and reactivate HR Admin accounts |
 | **Admin** | System Administrator | `admin@lesstaxi.com` | `Admin@1234` | View live dashboard KPI cards & 7-day attendance chart, manage employees (`/admin/dashboard`, add/edit hourly rate/view/deactivate), view Single & All-Employees monthly reports with charts & basic salary estimates (`/admin/reports`), export CSV, PDF & multi-sheet Excel (`.xlsx`) |
 | **Employee** | Kasun Perera | `employee@lesstaxi.com` | `Employee@1234` | Daily Check In / Check Out (`/employee/dashboard`), view multi-session & OT attendance history (`/employee/history`, sample records seeded in Dec 2026 & Jan 2027), view read-only profile & change password (`/employee/profile`) |
 | **Employee (First-Login Demo)** | Nimali Silva | `new.employee@lesstaxi.com` | `Temp@1234` | Account has `mustChangePassword: true`: signing in forces a password change at `/change-password` before granting access to `/employee/dashboard` |
@@ -28,6 +29,7 @@ All accounts below are **test credentials only** and are seeded idempotently by 
 - **Password & Input Hardening**: `bcryptjs` (12 salt rounds), `helmet`, trimmed multi-origin CORS, rate limiting, NoSQL/XSS request sanitization, and Zod request validation across all endpoints.
 
 ### Admin Portal (`/admin/*`)
+- **Super Admin Account Control (`/admin/admins` - Super Admin only)**: Dedicated management screen allowing the Super Admin to create new HR Admin accounts (with auto-generated IDs and one-time temporary passwords forcing a first-login password reset), edit admin profiles, and activate/deactivate admin access. Regular Admins cannot view or access this route.
 - **Operations Dashboard & Directory (`/admin/dashboard`)**: Live KPI summary cards (Active Workforce, Present Today / Active Now, Monthly Hours & OT, Estimated Monthly Payroll), a **Last 7 Days Team Attendance** stacked bar chart, plus the employee directory with debounced search, active/inactive status filters, and quick actions (View, Edit, Deactivate/Activate).
 - **Employee Onboarding (`/admin/employees/new`)**: Auto-generates immutable sequential IDs (`EMP0001`, `EMP0002`, ...) and a 10-character temporary password displayed once in a copyable banner, and supports optional **Hourly Rate** configuration.
 - **Employee Profile & Editing (`/admin/employees/[id]`, `/admin/employees/[id]/edit`)**: Full profile overview including hourly rate, status management, and direct link to that employee's monthly attendance report.
@@ -169,6 +171,9 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `STANDARD_WORK_HOURS_PER_DAY` | No | `8` | Standard daily hours threshold before overtime (OT) hours accrue |
 | `SALARY_CURRENCY` | No | `LKR` | Currency code displayed in basic salary & payroll calculations |
 | `OVERTIME_RATE_MULTIPLIER` | No | `1.5` | Multiplier applied to hourly rate for overtime hours |
+| `SEED_SUPER_ADMIN_NAME` | No | `Super Administrator` | Super Admin display name for `npm run seed` / `seed:demo` |
+| `SEED_SUPER_ADMIN_EMAIL` | No | `superadmin@lesstaxi.com` | Super Admin email for `npm run seed` / `seed:demo` |
+| `SEED_SUPER_ADMIN_PASSWORD` | No | `SuperAdmin@1234` | Super Admin password for `npm run seed` / `seed:demo` |
 | `SEED_ADMIN_NAME` | No | `System Administrator` | Admin display name for `npm run seed` |
 | `SEED_ADMIN_EMAIL` | No | `admin@lesstaxi.com` | Admin email for `npm run seed` |
 | `SEED_ADMIN_PASSWORD` | No | `Admin@1234` | Admin password for `npm run seed` |
@@ -207,12 +212,18 @@ Base URL: `/api`
 | | `POST` | `/api/auth/change-password` | Authenticated | Change password & clear `mustChangePassword` |
 | | `GET` | `/api/auth/me` | Authenticated | Fetch authenticated user profile |
 | | `POST` | `/api/auth/logout` | Authenticated | Stateless logout acknowledgment |
-| **Employees** | `POST` | `/api/employees` | Admin | Create employee (returns one-time temp password) |
-| | `GET` | `/api/employees` | Admin | List employees (`?search=`, `?status=all\|active\|inactive`) |
-| | `GET` | `/api/employees/:id` | Admin | Get employee profile by ID |
-| | `PUT` | `/api/employees/:id` | Admin | Update employee details |
-| | `PATCH` | `/api/employees/:id/deactivate` | Admin | Deactivate employee account |
-| | `PATCH` | `/api/employees/:id/activate` | Admin | Reactivate employee account |
+| **Admins** | `POST` | `/api/admins` | Super Admin | Create HR Admin account (returns one-time temp password) |
+| | `GET` | `/api/admins` | Super Admin | List Admin accounts (`?search=`, `?status=all\|active\|inactive`) |
+| | `GET` | `/api/admins/:id` | Super Admin | Get Admin account by ID |
+| | `PUT` | `/api/admins/:id` | Super Admin | Update Admin account details |
+| | `PATCH` | `/api/admins/:id/deactivate` | Super Admin | Deactivate Admin account |
+| | `PATCH` | `/api/admins/:id/activate` | Super Admin | Reactivate Admin account |
+| **Employees** | `POST` | `/api/employees` | Super Admin / Admin | Create employee (returns one-time temp password) |
+| | `GET` | `/api/employees` | Super Admin / Admin | List employees (`?search=`, `?status=all\|active\|inactive`) |
+| | `GET` | `/api/employees/:id` | Super Admin / Admin | Get employee profile by ID |
+| | `PUT` | `/api/employees/:id` | Super Admin / Admin | Update employee details |
+| | `PATCH` | `/api/employees/:id/deactivate` | Super Admin / Admin | Deactivate employee account |
+| | `PATCH` | `/api/employees/:id/activate` | Super Admin / Admin | Reactivate employee account |
 | **Attendance** | `POST` | `/api/attendance/check-in` | Employee | Start a new attendance session |
 | | `POST` | `/api/attendance/check-out` | Employee | Close active attendance session |
 | | `GET` | `/api/attendance/today` | Employee | Get today's sessions & status |

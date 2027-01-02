@@ -10,8 +10,12 @@ export function getBackendApiUrl(): string {
   return url.replace(/\/+$/, '');
 }
 
+export function isAdminRole(role: UserRole): boolean {
+  return role === 'super_admin' || role === 'admin';
+}
+
 export function getDashboardPath(role: UserRole): string {
-  return role === 'admin' ? '/admin/dashboard' : '/employee/dashboard';
+  return isAdminRole(role) ? '/admin/dashboard' : '/employee/dashboard';
 }
 
 /**
@@ -33,7 +37,7 @@ export function decodeJwtPayload(token: string | undefined): JwtPayload | null {
 
     if (
       typeof parsed.userId !== 'string' ||
-      (parsed.role !== 'admin' && parsed.role !== 'employee')
+      (parsed.role !== 'super_admin' && parsed.role !== 'admin' && parsed.role !== 'employee')
     ) {
       return null;
     }

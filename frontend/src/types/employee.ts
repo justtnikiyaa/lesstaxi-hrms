@@ -7,7 +7,7 @@ export interface Employee {
   department: string;
   designation: string;
   hourlyRate: number;
-  role: 'employee' | 'admin';
+  role: 'super_admin' | 'admin' | 'employee';
   mustChangePassword: boolean;
   isActive: boolean;
   createdAt: string;

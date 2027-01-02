@@ -4,6 +4,7 @@ import {
   MUST_CHANGE_COOKIE_NAME,
   decodeJwtPayload,
   getDashboardPath,
+  isAdminRole,
 } from '@/lib/auth';
 
 export function proxy(request: NextRequest) {
@@ -12,6 +13,7 @@ export function proxy(request: NextRequest) {
   const mustChange = request.cookies.get(MUST_CHANGE_COOKIE_NAME)?.value === '1';
   const payload = decodeJwtPayload(token);
 
+  const isSuperAdminRoute = pathname.startsWith('/admin/admins');
   const isAdminRoute = pathname.startsWith('/admin');
   const isEmployeeRoute = pathname.startsWith('/employee');
   const isChangePasswordRoute = pathname === '/change-password';
@@ -45,7 +47,12 @@ export function proxy(request: NextRequest) {
   }
 
   // Role-based route guards
-  if (isAdminRoute && payload.role !== 'admin') {
+  if (isSuperAdminRoute && payload.role !== 'super_admin') {
+    const fallback = isAdminRole(payload.role) ? '/admin/dashboard' : '/employee/dashboard';
+    return NextResponse.redirect(new URL(fallback, request.url));
+  }
+
+  if (isAdminRoute && !isAdminRole(payload.role)) {
     return NextResponse.redirect(new URL('/employee/dashboard', request.url));
   }
 
