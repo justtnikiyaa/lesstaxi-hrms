@@ -3,7 +3,11 @@ import { env } from '../config/env';
 import { Attendance, User } from '../models';
 import { AppError } from '../utils/AppError';
 import { getMonthDateRange } from '../utils/attendance';
-import { AttendanceReportQuery } from '../validators/report.validator';
+import {
+  buildAllEmployeesExcelBuffer,
+  buildAllEmployeesMonthlyReport,
+} from '../utils/attendanceReport';
+import { AllEmployeesReportQuery, AttendanceReportQuery } from '../validators/report.validator';
 
 const OBJECT_ID_REGEX = /^[a-fA-F0-9]{24}$/;
 
@@ -138,6 +142,52 @@ export async function getMonthlyAttendanceReport(
         },
       },
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getAllEmployeesAttendanceSummary(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const { month, year, status } = req.query as unknown as AllEmployeesReportQuery;
+    const report = await buildAllEmployeesMonthlyReport({ month, year, status });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        period: report.period,
+        standardDailyHours: report.standardDailyHours,
+        employees: report.employees.map(({ dailyRecords: _dailyRecords, ...rest }) => rest),
+        totals: report.totals,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function exportAllEmployeesAttendanceExcel(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const { month, year, status } = req.query as unknown as AllEmployeesReportQuery;
+    const report = await buildAllEmployeesMonthlyReport({ month, year, status });
+    const excelBuffer = await buildAllEmployeesExcelBuffer(report);
+
+    const filename = `lesstaxi-attendance-${report.period.monthKey}.xlsx`;
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).send(excelBuffer);
   } catch (err) {
     next(err);
   }
