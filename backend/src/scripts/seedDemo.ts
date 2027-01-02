@@ -51,6 +51,7 @@ async function ensureUser(params: {
   phone: string;
   department: string;
   designation: string;
+  hourlyRate?: number;
   role: 'admin' | 'employee';
   password: string;
   mustChangePassword: boolean;
@@ -58,6 +59,10 @@ async function ensureUser(params: {
   const email = params.email.trim().toLowerCase();
   const existing = await User.findOne({ email });
   if (existing) {
+    if (params.hourlyRate && (!existing.hourlyRate || existing.hourlyRate === 0)) {
+      existing.hourlyRate = params.hourlyRate;
+      await existing.save();
+    }
     console.log(`Account already exists: ${existing.email} (${existing.employeeId})`);
     return existing;
   }
@@ -69,6 +74,7 @@ async function ensureUser(params: {
     phone: params.phone,
     department: params.department,
     designation: params.designation,
+    hourlyRate: params.hourlyRate ?? 0,
     role: params.role,
     passwordHash,
     mustChangePassword: params.mustChangePassword,
@@ -107,6 +113,7 @@ async function seedDemo(): Promise<void> {
       phone: '+94 77 123 4567',
       department: 'Engineering',
       designation: 'Software Engineer',
+      hourlyRate: 1500,
       role: 'employee',
       password: process.env.SEED_EMPLOYEE_PASSWORD ?? 'Employee@1234',
       mustChangePassword: false,
@@ -119,6 +126,7 @@ async function seedDemo(): Promise<void> {
       phone: '+94 77 234 5678',
       department: 'Operations',
       designation: 'Fleet Coordinator',
+      hourlyRate: 1200,
       role: 'employee',
       password: process.env.SEED_TEMP_EMPLOYEE_PASSWORD ?? 'Temp@1234',
       mustChangePassword: true,

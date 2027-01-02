@@ -22,3 +22,21 @@ services:
         value: Asia/Colombo
       - key: STANDARD_WORK_HOURS_PER_DAY
         value: 8
+      - key: SALARY_CURRENCY
+        value: LKR
+      - key: OVERTIME_RATE_MULTIPLIER
+        value: 1.5
+      - key: APP_URL
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: 587
+      - key: SMTP_SECURE
+        value: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        value: LessTaxi HRMS <no-reply@lesstaxi.com>

@@ -47,6 +47,12 @@ export const createEmployeeSchema = z.object({
     .default(''),
   department: sanitizedRequiredText('Department', 2, 80),
   designation: sanitizedRequiredText('Designation', 2, 80),
+  hourlyRate: z.coerce
+    .number('Hourly rate must be a number')
+    .min(0, 'Hourly rate cannot be negative')
+    .max(1000000, 'Hourly rate is too large')
+    .optional()
+    .default(0),
 });
 
 export const updateEmployeeSchema = z
@@ -66,6 +72,11 @@ export const updateEmployeeSchema = z
       .optional(),
     department: sanitizedOptionalText('Department', 2, 80),
     designation: sanitizedOptionalText('Designation', 2, 80),
+    hourlyRate: z.coerce
+      .number('Hourly rate must be a number')
+      .min(0, 'Hourly rate cannot be negative')
+      .max(1000000, 'Hourly rate is too large')
+      .optional(),
   })
   .refine((data) => Object.values(data).some((v) => v !== undefined), {
     message: 'At least one field must be provided to update',

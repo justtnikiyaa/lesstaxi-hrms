@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { User } from '../models';
 import { AppError } from '../utils/AppError';
+import { sendEmployeeCredentialsEmail } from '../utils/mailer';
 import { hashPassword } from '../utils/password';
 import { generateTempPassword } from '../utils/tempPassword';
 import {
@@ -17,6 +18,7 @@ function formatEmployee(user: {
   phone: string;
   department: string;
   designation: string;
+  hourlyRate?: number;
   role: string;
   mustChangePassword: boolean;
   isActive: boolean;
@@ -31,6 +33,7 @@ function formatEmployee(user: {
     phone: user.phone,
     department: user.department,
     designation: user.designation,
+    hourlyRate: Number(user.hourlyRate ?? 0),
     role: user.role,
     mustChangePassword: user.mustChangePassword,
     isActive: user.isActive,
@@ -49,7 +52,8 @@ export async function createEmployee(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const { fullName, email, phone, department, designation } = req.body as CreateEmployeeInput;
+    const { fullName, email, phone, department, designation, hourlyRate } =
+      req.body as CreateEmployeeInput;
 
     const existing = await User.findOne({ email });
     if (existing) {
@@ -65,10 +69,18 @@ export async function createEmployee(
       phone,
       department,
       designation,
+      hourlyRate: hourlyRate ?? 0,
       role: 'employee',
       passwordHash,
       mustChangePassword: true,
       isActive: true,
+    });
+
+    const emailDelivery = await sendEmployeeCredentialsEmail({
+      to: employee.email,
+      fullName: employee.fullName,
+      employeeId: employee.employeeId,
+      temporaryPassword,
     });
 
     res.status(201).json({
@@ -76,6 +88,7 @@ export async function createEmployee(
       data: {
         employee: formatEmployee(employee),
         temporaryPassword,
+        emailDelivery,
       },
     });
   } catch (err) {
@@ -164,6 +177,7 @@ export async function updateEmployee(
     if (updates.phone !== undefined) employee.phone = updates.phone;
     if (updates.department !== undefined) employee.department = updates.department;
     if (updates.designation !== undefined) employee.designation = updates.designation;
+    if (updates.hourlyRate !== undefined) employee.hourlyRate = updates.hourlyRate;
 
     await employee.save();
 

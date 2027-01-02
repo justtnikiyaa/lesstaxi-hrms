@@ -25,6 +25,44 @@ export interface EmployeeDailyRecordDetail {
   overtimeHours: number;
 }
 
+export interface SalaryBreakdown {
+  currency: string;
+  hourlyRate: number;
+  overtimeMultiplier: number;
+  regularPay: number;
+  overtimePay: number;
+  grossPay: number;
+}
+
+export interface PayrollTotals {
+  currency: string;
+  overtimeMultiplier: number;
+  regularPay: number;
+  overtimePay: number;
+  grossPay: number;
+}
+
+export function calculateSalaryBreakdown(
+  regularHours: number,
+  overtimeHours: number,
+  hourlyRate: number,
+): SalaryBreakdown {
+  const safeRate = Number.isFinite(hourlyRate) && hourlyRate > 0 ? hourlyRate : 0;
+  const overtimeMultiplier = env.overtimeRateMultiplier;
+  const regularPay = Number((regularHours * safeRate).toFixed(2));
+  const overtimePay = Number((overtimeHours * safeRate * overtimeMultiplier).toFixed(2));
+  const grossPay = Number((regularPay + overtimePay).toFixed(2));
+
+  return {
+    currency: env.salaryCurrency,
+    hourlyRate: safeRate,
+    overtimeMultiplier,
+    regularPay,
+    overtimePay,
+    grossPay,
+  };
+}
+
 export interface EmployeeMonthlySummaryItem {
   employee: {
     id: string;
@@ -33,6 +71,7 @@ export interface EmployeeMonthlySummaryItem {
     email: string;
     department: string;
     designation: string;
+    hourlyRate: number;
     isActive: boolean;
   };
   daysWorked: number;
@@ -44,6 +83,7 @@ export interface EmployeeMonthlySummaryItem {
   regularHours: number;
   overtimeMinutes: number;
   overtimeHours: number;
+  salary: SalaryBreakdown;
   dailyRecords: EmployeeDailyRecordDetail[];
 }
 
@@ -69,6 +109,7 @@ export interface AllEmployeesMonthlyReport {
     regularHours: number;
     overtimeMinutes: number;
     overtimeHours: number;
+    payroll: PayrollTotals;
   };
 }
 
@@ -129,7 +170,7 @@ export async function buildAllEmployeesMonthlyReport(params: {
   if (status === 'inactive') userFilter.isActive = false;
 
   const employeeDocs = await User.find(userFilter)
-    .select('employeeId fullName email department designation isActive')
+    .select('employeeId fullName email department designation hourlyRate isActive')
     .sort({ employeeId: 1 });
 
   const employeeIds = employeeDocs.map((e) => e._id);
@@ -158,6 +199,8 @@ export async function buildAllEmployeesMonthlyReport(params: {
   let grandTotalMs = 0;
   let grandRegularMs = 0;
   let grandOvertimeMs = 0;
+  let grandRegularPay = 0;
+  let grandOvertimePay = 0;
   let employeesWithAttendance = 0;
 
   const employees: EmployeeMonthlySummaryItem[] = employeeDocs.map((emp) => {
@@ -233,6 +276,15 @@ export async function buildAllEmployeesMonthlyReport(params: {
     grandRegularMs += empRegularMs;
     grandOvertimeMs += empOvertimeMs;
 
+    const empRegularHours = msToHours(empRegularMs);
+    const empOvertimeHours = msToHours(empOvertimeMs);
+    const empTotalHours = msToHours(empTotalMs);
+    const hourlyRate = Number(emp.hourlyRate ?? 0);
+    const salary = calculateSalaryBreakdown(empRegularHours, empOvertimeHours, hourlyRate);
+
+    grandRegularPay += salary.regularPay;
+    grandOvertimePay += salary.overtimePay;
+
     return {
       employee: {
         id: emp._id.toString(),
@@ -241,20 +293,25 @@ export async function buildAllEmployeesMonthlyReport(params: {
         email: emp.email,
         department: emp.department,
         designation: emp.designation,
+        hourlyRate,
         isActive: emp.isActive,
       },
       daysWorked: dailyRecords.length,
       totalSessions: empSessions,
       openSessionsCount: empOpenSessions,
       totalMinutes: msToMinutes(empTotalMs),
-      totalHours: msToHours(empTotalMs),
+      totalHours: empTotalHours,
       regularMinutes: msToMinutes(empRegularMs),
-      regularHours: msToHours(empRegularMs),
+      regularHours: empRegularHours,
       overtimeMinutes: msToMinutes(empOvertimeMs),
-      overtimeHours: msToHours(empOvertimeMs),
+      overtimeHours: empOvertimeHours,
+      salary,
       dailyRecords,
     };
   });
+
+  const roundedRegularPay = Number(grandRegularPay.toFixed(2));
+  const roundedOvertimePay = Number(grandOvertimePay.toFixed(2));
 
   return {
     period: {
@@ -278,6 +335,13 @@ export async function buildAllEmployeesMonthlyReport(params: {
       regularHours: msToHours(grandRegularMs),
       overtimeMinutes: msToMinutes(grandOvertimeMs),
       overtimeHours: msToHours(grandOvertimeMs),
+      payroll: {
+        currency: env.salaryCurrency,
+        overtimeMultiplier: env.overtimeRateMultiplier,
+        regularPay: roundedRegularPay,
+        overtimePay: roundedOvertimePay,
+        grossPay: Number((roundedRegularPay + roundedOvertimePay).toFixed(2)),
+      },
     },
   };
 }
@@ -316,21 +380,21 @@ export async function buildAllEmployeesExcelBuffer(
     [
       {
         type: String,
-        value: `LessTaxi HRMS - All Employees Attendance Report (${periodTitle})`,
+        value: `LessTaxi HRMS - All Employees Attendance & Payroll Report (${periodTitle})`,
         fontWeight: 'bold',
         fontSize: 13,
         textColor: '#0F172A',
-        columnSpan: 12,
+        columnSpan: 15,
       },
     ],
     [
       {
         type: String,
-        value: `Period: ${report.period.startDate} to ${report.period.endDate} | Standard Day: ${report.standardDailyHours}h | Timezone: ${env.appTimezone} | Generated: ${generatedAt}`,
+        value: `Period: ${report.period.startDate} to ${report.period.endDate} | Standard Day: ${report.standardDailyHours}h | OT Rate: ${report.totals.payroll.overtimeMultiplier}x | Currency: ${report.totals.payroll.currency} | Generated: ${generatedAt}`,
         fontStyle: 'italic',
         fontSize: 10,
         textColor: '#475569',
-        columnSpan: 12,
+        columnSpan: 15,
       },
     ],
     [],
@@ -347,6 +411,9 @@ export async function buildAllEmployeesExcelBuffer(
       headerCell('Regular Hours', 'right'),
       headerCell(`OT Hours (>${report.standardDailyHours}h)`, 'right'),
       headerCell('Total Hours', 'right'),
+      headerCell(`Rate (${report.totals.payroll.currency}/hr)`, 'right'),
+      headerCell(`OT Pay (${report.totals.payroll.currency})`, 'right'),
+      headerCell(`Est. Gross (${report.totals.payroll.currency})`, 'right'),
     ],
   ];
 
@@ -386,6 +453,28 @@ export async function buildAllEmployeesExcelBuffer(
         type: Number,
         value: item.totalHours,
         format: '0.00',
+        align: 'right',
+        fontWeight: 'bold',
+        backgroundColor: bg,
+      },
+      {
+        type: Number,
+        value: item.salary.hourlyRate,
+        format: '#,##0.00',
+        align: 'right',
+        backgroundColor: bg,
+      },
+      {
+        type: Number,
+        value: item.salary.overtimePay,
+        format: '#,##0.00',
+        align: 'right',
+        backgroundColor: bg,
+      },
+      {
+        type: Number,
+        value: item.salary.grossPay,
+        format: '#,##0.00',
         align: 'right',
         fontWeight: 'bold',
         backgroundColor: bg,
@@ -448,6 +537,23 @@ export async function buildAllEmployeesExcelBuffer(
       type: Number,
       value: report.totals.totalHours,
       format: '0.00',
+      fontWeight: 'bold',
+      align: 'right',
+      backgroundColor: '#FEF3C7',
+    },
+    { type: String, value: '-', align: 'right', fontWeight: 'bold', backgroundColor: '#FEF3C7' },
+    {
+      type: Number,
+      value: report.totals.payroll.overtimePay,
+      format: '#,##0.00',
+      fontWeight: 'bold',
+      align: 'right',
+      backgroundColor: '#FEF3C7',
+    },
+    {
+      type: Number,
+      value: report.totals.payroll.grossPay,
+      format: '#,##0.00',
       fontWeight: 'bold',
       align: 'right',
       backgroundColor: '#FEF3C7',
@@ -575,6 +681,9 @@ export async function buildAllEmployeesExcelBuffer(
         { width: 15 },
         { width: 16 },
         { width: 15 },
+        { width: 15 },
+        { width: 15 },
+        { width: 17 },
       ],
     },
     {

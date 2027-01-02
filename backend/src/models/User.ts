@@ -11,6 +11,7 @@ export interface IUser {
   phone: string;
   department: string;
   designation: string;
+  hourlyRate: number;
   role: UserRole;
   passwordHash: string;
   mustChangePassword: boolean;
@@ -49,6 +50,11 @@ const userSchema = new Schema<IUser>(
     phone: { type: String, trim: true, default: '' },
     department: { type: String, trim: true, default: '' },
     designation: { type: String, trim: true, default: '' },
+    hourlyRate: {
+      type: Number,
+      default: 0,
+      min: [0, 'Hourly rate cannot be negative'],
+    },
     role: {
       type: String,
       enum: { values: USER_ROLES, message: 'Role must be either admin or employee' },
