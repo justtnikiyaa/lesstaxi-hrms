@@ -14,6 +14,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { CredentialsModal } from '@/components/admin/CredentialsModal';
 import { useToast } from '@/components/ToastProvider';
 import { getApiErrorMessage } from '@/lib/apiError';
 import type { ApiErrorResponse, ApiSuccessResponse } from '@/types/auth';
@@ -39,6 +40,7 @@ export function EmployeeForm({ mode, initialEmployee }: EmployeeFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdResult, setCreatedResult] = useState<CreateEmployeeData | null>(null);
+  const [showCredentialsModal, setShowCredentialsModal] = useState(false);
   const [copied, setCopied] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -86,6 +88,7 @@ export function EmployeeForm({ mode, initialEmployee }: EmployeeFormProps) {
         }
 
         setCreatedResult(payload.data);
+        setShowCredentialsModal(true);
         setCopied(false);
         setFullName('');
         setEmail('');
@@ -94,6 +97,7 @@ export function EmployeeForm({ mode, initialEmployee }: EmployeeFormProps) {
         setDesignation('');
         setHourlyRate('');
         toast.success(`Created employee ${payload.data.employee.employeeId}.`);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         router.refresh();
       } else if (initialEmployee) {
         const res = await fetch(`/api/employees/${initialEmployee.id}`, {
@@ -374,6 +378,17 @@ export function EmployeeForm({ mode, initialEmployee }: EmployeeFormProps) {
           </button>
         </div>
       </form>
+
+      {createdResult && showCredentialsModal && (
+        <CredentialsModal
+          title="Employee Account Created"
+          fullName={createdResult.employee.fullName}
+          employeeId={createdResult.employee.employeeId}
+          email={createdResult.employee.email}
+          temporaryPassword={createdResult.temporaryPassword}
+          onClose={() => setShowCredentialsModal(false)}
+        />
+      )}
     </div>
   );
 }

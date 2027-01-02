@@ -5,6 +5,7 @@ import {
   deactivateAdmin,
   getAdminById,
   listAdmins,
+  resetAdminPassword,
   updateAdmin,
 } from '../controllers/admin.controller';
 import { authenticate, requirePasswordChanged, requireRole } from '../middleware/auth';
@@ -42,6 +43,12 @@ router.patch(
   validate(adminIdParamSchema, 'params'),
   validate(emptyBodySchema),
   activateAdmin,
+);
+router.post(
+  '/:id/reset-password',
+  validate(adminIdParamSchema, 'params'),
+  validate(emptyBodySchema),
+  resetAdminPassword,
 );
 
 export default router;

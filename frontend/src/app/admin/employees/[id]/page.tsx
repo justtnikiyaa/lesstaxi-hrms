@@ -14,6 +14,7 @@ import {
   Phone,
 } from 'lucide-react';
 import { EmployeeStatusButton } from '@/components/admin/EmployeeStatusButton';
+import { ResetEmployeePasswordButton } from '@/components/admin/ResetEmployeePasswordButton';
 import { fetchBackendServer } from '@/lib/backendProxy';
 import type { Employee } from '@/types/employee';
 
@@ -111,6 +112,7 @@ export default async function EmployeeProfilePage({ params }: EmployeeProfilePag
               <Pencil className="h-4 w-4" />
               <span>Edit</span>
             </Link>
+            <ResetEmployeePasswordButton employee={employee} />
             <EmployeeStatusButton employee={employee} />
           </div>
         </div>

@@ -242,3 +242,32 @@ export async function activateEmployee(
     next(err);
   }
 }
+
+export async function resetEmployeePassword(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const employee = await User.findOne({ _id: req.params.id, role: 'employee' });
+    if (!employee) {
+      throw new AppError('Employee not found', 404, 'EMPLOYEE_NOT_FOUND');
+    }
+
+    const temporaryPassword = generateTempPassword(10);
+    employee.passwordHash = await hashPassword(temporaryPassword);
+    employee.mustChangePassword = true;
+    await employee.save();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        message: 'Temporary password regenerated successfully',
+        employee: formatEmployee(employee),
+        temporaryPassword,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}

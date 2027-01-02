@@ -229,3 +229,40 @@ export async function activateAdmin(
     next(err);
   }
 }
+
+export async function resetAdminPassword(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    if (req.user?.userId === req.params.id) {
+      throw new AppError(
+        'Use the change password flow to update your own password',
+        400,
+        'SELF_RESET_FORBIDDEN',
+      );
+    }
+
+    const admin = await User.findOne({ _id: req.params.id, role: 'admin' });
+    if (!admin) {
+      throw new AppError('Admin account not found', 404, 'ADMIN_NOT_FOUND');
+    }
+
+    const temporaryPassword = generateTempPassword(10);
+    admin.passwordHash = await hashPassword(temporaryPassword);
+    admin.mustChangePassword = true;
+    await admin.save();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        message: 'Temporary password regenerated successfully',
+        admin: formatAdmin(admin),
+        temporaryPassword,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}

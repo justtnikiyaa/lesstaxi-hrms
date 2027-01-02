@@ -18,6 +18,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { CredentialsModal } from '@/components/admin/CredentialsModal';
 import { useToast } from '@/components/ToastProvider';
 import { getApiErrorMessage } from '@/lib/apiError';
 import type { AdminAccount, AdminListData, CreateAdminData } from '@/types/admin';
@@ -60,13 +61,22 @@ export function AdminAccountsManager({ initialAdmins }: AdminAccountsManagerProp
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // One-time temporary password banner
+  // One-time temporary password banner + modal
   const [createdResult, setCreatedResult] = useState<CreateAdminData | null>(null);
+  const [credentialsModal, setCredentialsModal] = useState<{
+    title: string;
+    admin: AdminAccount;
+    temporaryPassword: string;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
 
   // Activate / Deactivate dialog state
   const [statusTarget, setStatusTarget] = useState<AdminAccount | null>(null);
   const [isMutatingStatus, setIsMutatingStatus] = useState(false);
+
+  // Reset Password dialog state
+  const [resetTarget, setResetTarget] = useState<AdminAccount | null>(null);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
 
   const fetchAdmins = useCallback(
     async (query: string, status: StatusFilter) => {
@@ -174,6 +184,11 @@ export function AdminAccountsManager({ initialAdmins }: AdminAccountsManagerProp
         }
 
         setCreatedResult(payload.data);
+        setCredentialsModal({
+          title: 'Admin Account Created',
+          admin: payload.data.admin,
+          temporaryPassword: payload.data.temporaryPassword,
+        });
         setCopied(false);
         setModalMode(null);
         toast.success(`Created admin account ${payload.data.admin.employeeId}.`);
@@ -245,6 +260,54 @@ export function AdminAccountsManager({ initialAdmins }: AdminAccountsManagerProp
       toast.error(message);
     } finally {
       setIsMutatingStatus(false);
+    }
+  }
+
+  async function handleConfirmResetPassword() {
+    if (!resetTarget) return;
+    setIsResettingPassword(true);
+    setError(null);
+
+    try {
+      const res = await fetch(`/api/admins/${resetTarget.id}/reset-password`, {
+        method: 'POST',
+      });
+      const payload = (await res.json()) as
+        | ApiSuccessResponse<{
+            message: string;
+            admin: AdminAccount;
+            temporaryPassword: string;
+          }>
+        | ApiErrorResponse;
+
+      if (!res.ok || !payload.success) {
+        const message = !payload.success
+          ? getApiErrorMessage(payload, 'Failed to reset admin password.')
+          : 'Failed to reset admin password.';
+        setError(message);
+        toast.error(message);
+        return;
+      }
+
+      setCreatedResult({
+        admin: payload.data.admin,
+        temporaryPassword: payload.data.temporaryPassword,
+      });
+      setCredentialsModal({
+        title: 'Temporary Password Reset',
+        admin: payload.data.admin,
+        temporaryPassword: payload.data.temporaryPassword,
+      });
+      setCopied(false);
+      setResetTarget(null);
+      toast.success(`Generated a new temporary password for ${payload.data.admin.employeeId}.`);
+      await fetchAdmins(search, statusFilter);
+    } catch {
+      const message = 'Network error while resetting admin password.';
+      setError(message);
+      toast.error(message);
+    } finally {
+      setIsResettingPassword(false);
     }
   }
 
@@ -492,7 +555,7 @@ export function AdminAccountsManager({ initialAdmins }: AdminAccountsManagerProp
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div className="grid grid-cols-3 gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => openEditModal(admin)}
@@ -500,6 +563,14 @@ export function AdminAccountsManager({ initialAdmins }: AdminAccountsManagerProp
                     >
                       <Pencil className="h-3.5 w-3.5" />
                       <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setResetTarget(admin)}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-amber-200 px-2.5 py-2 text-xs font-medium text-amber-800 transition hover:bg-amber-50"
+                    >
+                      <KeyRound className="h-3.5 w-3.5" />
+                      <span>Reset PW</span>
                     </button>
                     <button
                       type="button"
@@ -513,12 +584,12 @@ export function AdminAccountsManager({ initialAdmins }: AdminAccountsManagerProp
                       {admin.isActive ? (
                         <>
                           <UserMinus className="h-3.5 w-3.5" />
-                          <span>Deactivate</span>
+                          <span>Disable</span>
                         </>
                       ) : (
                         <>
                           <UserCheck className="h-3.5 w-3.5" />
-                          <span>Activate</span>
+                          <span>Enable</span>
                         </>
                       )}
                     </button>
@@ -599,6 +670,14 @@ export function AdminAccountsManager({ initialAdmins }: AdminAccountsManagerProp
                           >
                             <Pencil className="h-3.5 w-3.5" />
                             <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setResetTarget(admin)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-amber-200 px-2.5 py-1.5 text-xs font-medium text-amber-800 transition hover:bg-amber-50"
+                          >
+                            <KeyRound className="h-3.5 w-3.5" />
+                            <span>Reset Password</span>
                           </button>
                           <button
                             type="button"
@@ -850,6 +929,59 @@ export function AdminAccountsManager({ initialAdmins }: AdminAccountsManagerProp
             </div>
           </div>
         </div>
+      )}
+      {/* Reset Password Confirmation Dialog */}
+      {resetTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-slate-900">Reset admin password?</h2>
+            <p className="mt-2 text-sm text-slate-600">
+              Generate a new one-time temporary password for{' '}
+              <span className="font-semibold text-slate-900">{resetTarget.fullName}</span> (
+              {resetTarget.employeeId})? Their current password will stop working immediately, and
+              they will be prompted to set a new password on next login.
+            </p>
+            <div className="mt-6 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setResetTarget(null)}
+                disabled={isResettingPassword}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleConfirmResetPassword()}
+                disabled={isResettingPassword}
+                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+              >
+                {isResettingPassword ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <KeyRound className="h-4 w-4" />
+                )}
+                <span>Generate New Password</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Prominent Temporary Password Modal */}
+      {credentialsModal && (
+        <CredentialsModal
+          title={credentialsModal.title}
+          fullName={credentialsModal.admin.fullName}
+          employeeId={credentialsModal.admin.employeeId}
+          email={credentialsModal.admin.email}
+          temporaryPassword={credentialsModal.temporaryPassword}
+          onClose={() => setCredentialsModal(null)}
+        />
       )}
     </div>
   );

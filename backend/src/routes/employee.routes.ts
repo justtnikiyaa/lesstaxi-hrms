@@ -5,6 +5,7 @@ import {
   deactivateEmployee,
   getEmployeeById,
   listEmployees,
+  resetEmployeePassword,
   updateEmployee,
 } from '../controllers/employee.controller';
 import { authenticate, requirePasswordChanged, requireRole } from '../middleware/auth';
@@ -42,6 +43,12 @@ router.patch(
   validate(employeeIdParamSchema, 'params'),
   validate(emptyBodySchema),
   activateEmployee,
+);
+router.post(
+  '/:id/reset-password',
+  validate(employeeIdParamSchema, 'params'),
+  validate(emptyBodySchema),
+  resetEmployeePassword,
 );
 
 export default router;
