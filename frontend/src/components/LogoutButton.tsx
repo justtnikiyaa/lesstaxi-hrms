@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Loader2, LogOut } from 'lucide-react';
 
 interface LogoutButtonProps {
@@ -9,17 +8,18 @@ interface LogoutButtonProps {
 }
 
 export function LogoutButton({ className }: LogoutButtonProps) {
-  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 
   async function handleLogout() {
     setIsLoading(true);
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
-    } finally {
-      router.replace('/login');
-      router.refresh();
+    } catch {
+      // Proceed to login even if network request fails.
     }
+    // Hard navigation clears Next.js client router cache and preserved layout state
+    // so switching accounts never carries over stale UI or loading states.
+    window.location.assign('/login');
   }
 
   return (

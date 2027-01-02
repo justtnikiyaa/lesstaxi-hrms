@@ -102,10 +102,10 @@ export default function ChangePasswordPage() {
     setIsSigningOut(true);
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
-    } finally {
-      router.replace('/login');
-      router.refresh();
+    } catch {
+      // Proceed to login even if network request fails.
     }
+    window.location.assign('/login');
   }
 
   return (

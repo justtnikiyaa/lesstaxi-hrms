@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
 import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 import { AuthShell } from '@/components/AuthShell';
 import { useToast } from '@/components/ToastProvider';
@@ -15,7 +14,6 @@ interface LoginResponseData {
 }
 
 export default function LoginPage() {
-  const router = useRouter();
   const toast = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -50,18 +48,17 @@ export default function LoginPage() {
           : 'Login failed. Please check your credentials.';
         setError(message);
         toast.error(message);
+        setIsSubmitting(false);
         return;
       }
 
       const { mustChangePassword, user } = payload.data;
       const target = mustChangePassword ? '/change-password' : getDashboardPath(user.role);
-      router.replace(target);
-      router.refresh();
+      window.location.assign(target);
     } catch {
       const message = 'Network error. Please make sure the server is running and try again.';
       setError(message);
       toast.error(message);
-    } finally {
       setIsSubmitting(false);
     }
   }
