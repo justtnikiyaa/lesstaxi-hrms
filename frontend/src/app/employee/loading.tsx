@@ -5,7 +5,7 @@ export default function EmployeeLoading() {
         <div className="bg-slate-900/90 px-6 py-8 sm:px-8">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="space-y-3">
-              <div className="h-5 w-44 rounded-full bg-slate-700" />
+              <div className="h-5 w-44 rounded-md bg-slate-700" />
               <div className="h-8 w-64 max-w-full rounded-lg bg-slate-700" />
               <div className="h-4 w-48 rounded bg-slate-700/80" />
             </div>

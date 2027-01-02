@@ -107,7 +107,7 @@ export function EmployeeCheckInDashboard({ user, initialToday }: EmployeeCheckIn
                   {user.employeeId}
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-xs font-semibold ${
+                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-xs font-semibold ${
                     today.isCheckedIn
                       ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/30'
                       : 'bg-slate-700/80 text-slate-300 ring-1 ring-slate-600'
@@ -233,7 +233,7 @@ export function EmployeeCheckInDashboard({ user, initialToday }: EmployeeCheckIn
               {today.totalHours.toFixed(2)} hrs{today.isCheckedIn ? ' (excludes open session)' : ''}
             </p>
             {today.overtimeMinutes > 0 && (
-              <span className="mt-1.5 inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-indigo-600/20">
+              <span className="mt-1.5 inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-600/20">
                 Includes +{formatDurationMinutes(today.overtimeMinutes)} OT (&gt;
                 {today.standardDailyHours}h/day)
               </span>

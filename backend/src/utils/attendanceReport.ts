@@ -342,7 +342,7 @@ export async function buildAllEmployeesExcelBuffer(
 
   summarySheet.mergeCells('A1:L1');
   const titleCell = summarySheet.getCell('A1');
-  titleCell.value = `LessTaxi HRMS — All Employees Attendance Report (${periodTitle})`;
+  titleCell.value = `LessTaxi HRMS - All Employees Attendance Report (${periodTitle})`;
   titleCell.font = { bold: true, size: 14, color: { argb: 'FF0F172A' } };
   summarySheet.getRow(1).height = 26;
 
@@ -410,7 +410,7 @@ export async function buildAllEmployeesExcelBuffer(
     row.getCell(11).numFmt = '0.00';
     row.getCell(12).numFmt = '0.00';
     if (item.overtimeHours > 0) {
-      row.getCell(11).font = { bold: true, size: 10, color: { argb: 'FF4338CA' } };
+      row.getCell(11).font = { bold: true, size: 10, color: { argb: 'FFB45309' } };
     }
     row.getCell(12).font = { bold: true, size: 10, color: { argb: 'FF0F172A' } };
   });
@@ -458,7 +458,7 @@ export async function buildAllEmployeesExcelBuffer(
 
   detailSheet.mergeCells('A1:K1');
   const detailTitle = detailSheet.getCell('A1');
-  detailTitle.value = `LessTaxi HRMS — Daily Attendance Sessions (${periodTitle})`;
+  detailTitle.value = `LessTaxi HRMS - Daily Attendance Sessions (${periodTitle})`;
   detailTitle.font = { bold: true, size: 14, color: { argb: 'FF0F172A' } };
   detailSheet.getRow(1).height = 26;
 
@@ -534,7 +534,7 @@ export async function buildAllEmployeesExcelBuffer(
       row.getCell(9).numFmt = '0.00';
       row.getCell(11).numFmt = '0.00';
       if (day.overtimeHours > 0) {
-        row.getCell(9).font = { bold: true, size: 10, color: { argb: 'FF4338CA' } };
+        row.getCell(9).font = { bold: true, size: 10, color: { argb: 'FFB45309' } };
       }
       detailRowIdx += 1;
     }

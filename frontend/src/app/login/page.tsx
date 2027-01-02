@@ -65,8 +65,8 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      title="Welcome back"
-      subtitle="Sign in with your administrator or employee credentials"
+      title="Sign in to LessTaxi HRMS"
+      subtitle="Administrator and employee attendance portal"
     >
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         {error && (

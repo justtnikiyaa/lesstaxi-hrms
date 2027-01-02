@@ -57,7 +57,7 @@ export function ReportFilterBar({
             <option value="">Select an employee...</option>
             {employees.map((emp) => (
               <option key={emp.id} value={emp.id}>
-                {emp.fullName} ({emp.employeeId}) — {emp.department}
+                {emp.fullName} ({emp.employeeId}) | {emp.department}
                 {!emp.isActive ? ' [Inactive]' : ''}
               </option>
             ))}

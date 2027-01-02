@@ -266,7 +266,7 @@ export function EmployeeTable({ initialEmployees }: EmployeeTableProps) {
                 <div key={emp.id} className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900/5 text-xs font-bold text-slate-700">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-900/5 text-xs font-bold text-slate-700">
                         {emp.fullName
                           .split(' ')
                           .map((part) => part[0])
@@ -290,7 +290,7 @@ export function EmployeeTable({ initialEmployees }: EmployeeTableProps) {
                       </div>
                     </div>
                     <span
-                      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                      className={`inline-flex shrink-0 items-center rounded-md px-2.5 py-0.5 text-xs font-medium ${
                         emp.isActive
                           ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
                           : 'bg-slate-100 text-slate-600 ring-1 ring-slate-500/20'
@@ -301,11 +301,11 @@ export function EmployeeTable({ initialEmployees }: EmployeeTableProps) {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
-                    <span>{emp.designation || '—'}</span>
+                    <span>{emp.designation || '-'}</span>
                     <span className="text-slate-300">&middot;</span>
-                    <span>{emp.department || '—'}</span>
+                    <span>{emp.department || '-'}</span>
                     {emp.mustChangePassword && emp.isActive && (
-                      <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-amber-600/20">
+                      <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-amber-600/20">
                         Temp Password
                       </span>
                     )}
@@ -369,7 +369,7 @@ export function EmployeeTable({ initialEmployees }: EmployeeTableProps) {
                     <tr key={emp.id} className="transition hover:bg-slate-50/80">
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900/5 text-xs font-bold text-slate-700">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900/5 text-xs font-bold text-slate-700">
                             {emp.fullName
                               .split(' ')
                               .map((part) => part[0])
@@ -393,12 +393,12 @@ export function EmployeeTable({ initialEmployees }: EmployeeTableProps) {
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-4 text-slate-700">{emp.department || '—'}</td>
-                      <td className="px-5 py-4 text-slate-700">{emp.designation || '—'}</td>
+                      <td className="px-5 py-4 text-slate-700">{emp.department || '-'}</td>
+                      <td className="px-5 py-4 text-slate-700">{emp.designation || '-'}</td>
                       <td className="px-5 py-4">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
-                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                            className={`inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium ${
                               emp.isActive
                                 ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
                                 : 'bg-slate-100 text-slate-600 ring-1 ring-slate-500/20'
@@ -407,7 +407,7 @@ export function EmployeeTable({ initialEmployees }: EmployeeTableProps) {
                             {emp.isActive ? 'Active' : 'Inactive'}
                           </span>
                           {emp.mustChangePassword && emp.isActive && (
-                            <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-amber-600/20">
+                            <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-amber-600/20">
                               Temp Password
                             </span>
                           )}

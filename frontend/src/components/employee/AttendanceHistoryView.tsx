@@ -271,34 +271,34 @@ export function AttendanceHistoryView({
         <div
           className={`rounded-xl border p-5 shadow-2xs ${
             history.summary.overtimeMinutes > 0
-              ? 'border-indigo-200 bg-indigo-50/70'
+              ? 'border-amber-200 bg-amber-50/70'
               : 'border-slate-200 bg-white'
           }`}
         >
           <div className="flex items-center justify-between">
             <span
               className={`text-xs font-semibold tracking-wider uppercase ${
-                history.summary.overtimeMinutes > 0 ? 'text-indigo-800' : 'text-slate-500'
+                history.summary.overtimeMinutes > 0 ? 'text-amber-800' : 'text-slate-500'
               }`}
             >
               Overtime (OT) Hours
             </span>
             <Flame
               className={`h-4 w-4 ${
-                history.summary.overtimeMinutes > 0 ? 'text-indigo-600' : 'text-slate-400'
+                history.summary.overtimeMinutes > 0 ? 'text-amber-600' : 'text-slate-400'
               }`}
             />
           </div>
           <p
             className={`mt-2 text-2xl font-bold ${
-              history.summary.overtimeMinutes > 0 ? 'text-indigo-950' : 'text-slate-900'
+              history.summary.overtimeMinutes > 0 ? 'text-amber-950' : 'text-slate-900'
             }`}
           >
             {formatDurationMinutes(history.summary.overtimeMinutes)}
           </p>
           <p
             className={`mt-1 text-xs ${
-              history.summary.overtimeMinutes > 0 ? 'text-indigo-700' : 'text-slate-500'
+              history.summary.overtimeMinutes > 0 ? 'text-amber-800' : 'text-slate-500'
             }`}
           >
             {history.summary.overtimeHours.toFixed(2)} hrs (&gt;
@@ -373,7 +373,7 @@ export function AttendanceHistoryView({
                       </p>
                       <p className="text-xs text-slate-500">{record.totalHours.toFixed(2)} hrs</p>
                       {record.overtimeMinutes > 0 && (
-                        <span className="mt-1 inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-indigo-600/20">
+                        <span className="mt-1 inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-600/20">
                           +{formatDurationMinutes(record.overtimeMinutes)} OT
                         </span>
                       )}
@@ -432,7 +432,7 @@ export function AttendanceHistoryView({
                   <p className="text-xs font-medium text-slate-600">
                     {history.summary.totalHours.toFixed(2)} hrs
                     {history.summary.overtimeMinutes > 0 && (
-                      <span className="ml-1.5 font-semibold text-indigo-700">
+                      <span className="ml-1.5 font-semibold text-amber-800">
                         (&middot; {formatDurationMinutes(history.summary.overtimeMinutes)} OT)
                       </span>
                     )}
@@ -502,10 +502,10 @@ export function AttendanceHistoryView({
                       <td className="px-6 py-4 text-right align-top whitespace-nowrap">
                         {record.overtimeMinutes > 0 ? (
                           <div>
-                            <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-600/20">
+                            <span className="inline-flex items-center rounded-md bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-600/20">
                               +{formatDurationMinutes(record.overtimeMinutes)}
                             </span>
-                            <p className="mt-0.5 text-xs text-indigo-600">
+                            <p className="mt-0.5 text-xs text-amber-700">
                               {record.overtimeHours.toFixed(2)} hrs
                             </p>
                           </div>
@@ -532,7 +532,7 @@ export function AttendanceHistoryView({
                     <td className="px-6 py-4 text-right whitespace-nowrap">
                       <p
                         className={`text-sm font-bold ${
-                          history.summary.overtimeMinutes > 0 ? 'text-indigo-700' : 'text-slate-500'
+                          history.summary.overtimeMinutes > 0 ? 'text-amber-800' : 'text-slate-500'
                         }`}
                       >
                         {formatDurationMinutes(history.summary.overtimeMinutes)}

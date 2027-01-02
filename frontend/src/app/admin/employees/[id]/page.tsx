@@ -77,7 +77,7 @@ export default async function EmployeeProfilePage({ params }: EmployeeProfilePag
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                  className={`inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium ${
                     employee.isActive
                       ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
                       : 'bg-slate-100 text-slate-600 ring-1 ring-slate-500/20'
@@ -86,7 +86,7 @@ export default async function EmployeeProfilePage({ params }: EmployeeProfilePag
                   {employee.isActive ? 'Active Account' : 'Deactivated'}
                 </span>
                 {employee.mustChangePassword && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-600/20">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-600/20">
                     <KeyRound className="h-3 w-3" />
                     Pending First Password Change
                   </span>

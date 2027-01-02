@@ -30,7 +30,7 @@ export default function AdminLoading() {
           {[1, 2, 3, 4, 5].map((row) => (
             <div key={row} className="flex items-center justify-between gap-4 px-5 py-4">
               <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-full bg-slate-200" />
+                <div className="h-9 w-9 rounded-lg bg-slate-200" />
                 <div className="space-y-1.5">
                   <div className="h-4 w-36 rounded bg-slate-200" />
                   <div className="h-3 w-48 rounded bg-slate-200/70" />

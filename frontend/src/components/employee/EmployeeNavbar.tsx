@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Clock, History, LayoutDashboard, Menu, UserCircle, X } from 'lucide-react';
+import { LegalFooter } from '@/components/LegalFooter';
 import { LogoutButton } from '@/components/LogoutButton';
 import type { AuthUser } from '@/types/auth';
 
@@ -145,6 +146,7 @@ export function EmployeeNavbar({ user, children }: EmployeeNavbarProps) {
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      <LegalFooter />
     </div>
   );
 }

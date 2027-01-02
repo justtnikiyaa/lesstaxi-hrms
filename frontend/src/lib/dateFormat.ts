@@ -47,9 +47,9 @@ export function getCurrentPeriod(date: Date = new Date()): {
  * Formats an ISO timestamp into a local time string in the company timezone (e.g. "09:15 AM").
  */
 export function formatTime(isoString: string | null): string {
-  if (!isoString) return '—';
+  if (!isoString) return '-';
   const parsed = new Date(isoString);
-  if (Number.isNaN(parsed.getTime())) return '—';
+  if (Number.isNaN(parsed.getTime())) return '-';
 
   return new Intl.DateTimeFormat('en-US', {
     timeZone: APP_TIMEZONE,
@@ -85,7 +85,7 @@ export function formatDateKey(
  * Formats total minutes as a compact human-readable duration (e.g. "8h 30m", "45m", "0m").
  */
 export function formatDurationMinutes(totalMinutes: number | null): string {
-  if (totalMinutes === null || totalMinutes < 0) return '—';
+  if (totalMinutes === null || totalMinutes < 0) return '-';
   const rounded = Math.round(totalMinutes);
   const hours = Math.floor(rounded / 60);
   const minutes = rounded % 60;

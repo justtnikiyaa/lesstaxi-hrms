@@ -40,7 +40,7 @@ export function ReportSummaryCards({ report }: ReportSummaryCardsProps) {
                   {employee.employeeId}
                 </span>
                 <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                  className={`inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium ${
                     employee.isActive
                       ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
                       : 'bg-slate-100 text-slate-600 ring-1 ring-slate-500/20'
@@ -70,7 +70,7 @@ export function ReportSummaryCards({ report }: ReportSummaryCardsProps) {
         </div>
       </section>
 
-      {/* KPI Cards — Total Monthly Hours & Overtime (OT) highlighted */}
+      {/* KPI Cards: Total Monthly Hours and Overtime (OT) highlighted */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-900 bg-slate-900 p-5 text-white shadow-2xs">
           <div className="flex items-center justify-between">
@@ -90,27 +90,27 @@ export function ReportSummaryCards({ report }: ReportSummaryCardsProps) {
 
         <div
           className={`rounded-xl border p-5 shadow-2xs ${
-            hasOvertime ? 'border-indigo-200 bg-indigo-50/70' : 'border-slate-200 bg-white'
+            hasOvertime ? 'border-amber-200 bg-amber-50/70' : 'border-slate-200 bg-white'
           }`}
         >
           <div className="flex items-center justify-between">
             <span
               className={`text-xs font-semibold tracking-wider uppercase ${
-                hasOvertime ? 'text-indigo-800' : 'text-slate-500'
+                hasOvertime ? 'text-amber-800' : 'text-slate-500'
               }`}
             >
               Overtime (OT) Hours
             </span>
-            <Flame className={`h-4 w-4 ${hasOvertime ? 'text-indigo-600' : 'text-slate-400'}`} />
+            <Flame className={`h-4 w-4 ${hasOvertime ? 'text-amber-600' : 'text-slate-400'}`} />
           </div>
           <p
             className={`mt-2 text-2xl font-bold ${
-              hasOvertime ? 'text-indigo-950' : 'text-slate-900'
+              hasOvertime ? 'text-amber-950' : 'text-slate-900'
             }`}
           >
             {formatDurationMinutes(summary.overtimeMinutes)}
           </p>
-          <p className={`mt-1 text-xs ${hasOvertime ? 'text-indigo-700' : 'text-slate-500'}`}>
+          <p className={`mt-1 text-xs ${hasOvertime ? 'text-amber-800' : 'text-slate-500'}`}>
             {summary.overtimeHours.toFixed(2)} hrs (&gt;{summary.standardDailyHours}h/day)
           </p>
         </div>

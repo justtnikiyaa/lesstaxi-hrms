@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Building2, FileBarChart2, Menu, UserPlus, Users, X } from 'lucide-react';
+import { LegalFooter } from '@/components/LegalFooter';
 import { LogoutButton } from '@/components/LogoutButton';
 import type { AuthUser } from '@/types/auth';
 
@@ -139,6 +140,7 @@ export function AdminSidebar({ user, children }: AdminSidebarProps) {
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {children}
         </main>
+        <LegalFooter />
       </div>
     </div>
   );

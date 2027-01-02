@@ -91,7 +91,7 @@ export function TodaySessionsCard({ today, nowMs, isSyncing, onRefresh }: TodayS
                       In: <strong className="font-mono">{formatTime(session.checkIn)}</strong>
                     </span>
                     {isOpen ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
                         In Progress
                       </span>
@@ -128,7 +128,7 @@ export function TodaySessionsCard({ today, nowMs, isSyncing, onRefresh }: TodayS
                       </td>
                       <td className="px-4 py-3.5">
                         {isOpen ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-600/20">
+                          <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-600/20">
                             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
                             In Progress
                           </span>
