@@ -254,7 +254,7 @@ Base URL: `/api`
 ### 2. Backend on Render
 You can deploy directly using the included [`render.yaml`](./render.yaml) Blueprint, or configure a Web Service manually:
 - **Root Directory:** `backend`
-- **Build Command:** `npm ci && npm run build`
+- **Build Command:** `npm ci --include=dev && npm run build`
 - **Start Command:** `npm start`
 - **Health Check Path:** `/api/health`
 - **Environment Variables:**
