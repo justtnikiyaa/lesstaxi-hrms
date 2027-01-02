@@ -20,10 +20,11 @@ A full-stack HR & Attendance Management System built for **LessTaxi**, featuring
 - **Monthly Attendance Reports (`/admin/reports`)**: View either a **Single Employee** breakdown or an **All Employees** team overview by month, showing daily check-in/check-out sessions, open-session warnings, regular vs. **overtime (OT) hours** (beyond configurable daily standard, default 8h/day), monthly total hours, single-employee **CSV export**, and full-company **multi-sheet Excel (`.xlsx`) export** (`Monthly Summary` + `Daily Attendance` sheets).
 
 ### Employee Portal (`/employee/*`)
-- **Shared Employee Navbar**: Responsive top navigation bar linking **Dashboard** (`/employee/dashboard`) and **Attendance History** (`/employee/history`).
+- **Shared Employee Navbar**: Responsive top navigation bar linking **Dashboard** (`/employee/dashboard`), **Attendance History** (`/employee/history`), and **Profile** (`/employee/profile`).
 - **Live Daily Check-In / Check-Out (`/employee/dashboard`)**: Server-timestamped check-in and check-out with a live clock, active session elapsed timer, and support for multiple sessions per day.
 - **Today's Sessions (`/employee/dashboard`)**: Real-time breakdown of all sessions recorded today with durations.
-- **Attendance History (`/employee/history`)**: Filter personal attendance records by **Month** or custom **Date Range** with period totals.
+- **Attendance History (`/employee/history`)**: Filter personal attendance records by **Month** or custom **Date Range** with period & overtime totals.
+- **Self-Service Profile (`/employee/profile`)**: Update display name, phone number, and password securely while keeping HR-managed fields read-only.
 
 ---
 
@@ -196,6 +197,7 @@ Base URL: `/api`
 | **Auth** | `POST` | `/api/auth/login` | Public | Authenticate & issue JWT |
 | | `POST` | `/api/auth/change-password` | Authenticated | Change password & clear `mustChangePassword` |
 | | `GET` | `/api/auth/me` | Authenticated | Fetch authenticated user profile |
+| | `PATCH` | `/api/auth/me` | Authenticated | Update own display name and phone number |
 | | `POST` | `/api/auth/logout` | Authenticated | Stateless logout acknowledgment |
 | **Employees** | `POST` | `/api/employees` | Admin | Create employee (returns one-time temp password) |
 | | `GET` | `/api/employees` | Admin | List employees (`?search=`, `?status=all\|active\|inactive`) |

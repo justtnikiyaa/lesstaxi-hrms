@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Clock, History, LayoutDashboard, Menu, X } from 'lucide-react';
+import { Clock, History, LayoutDashboard, Menu, UserCircle, X } from 'lucide-react';
 import { LogoutButton } from '@/components/LogoutButton';
 import type { AuthUser } from '@/types/auth';
 
@@ -24,6 +24,12 @@ const NAV_ITEMS = [
     label: 'Attendance History',
     icon: History,
     matches: (pathname: string) => pathname.startsWith('/employee/history'),
+  },
+  {
+    href: '/employee/profile',
+    label: 'Profile',
+    icon: UserCircle,
+    matches: (pathname: string) => pathname.startsWith('/employee/profile'),
   },
 ];
 
