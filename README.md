@@ -1,6 +1,20 @@
 # LessTaxi HRMS — Mini HR & Attendance Management System
 
-A full-stack HR & Attendance Management System built for **LessTaxi**, featuring role-based Admin and Employee portals, secure JWT + httpOnly cookie BFF authentication, forced first-login password reset, multi-session daily check-in/check-out tracking, and monthly working-hours reporting with CSV export.
+A full-stack HR & Attendance Management System built for **LessTaxi**, featuring role-based Admin and Employee portals, secure JWT + httpOnly cookie BFF authentication, forced first-login password reset, multi-session daily check-in/check-out tracking, automatic overtime (OT) calculation, and monthly reporting with CSV & multi-sheet Excel (`.xlsx`) exports.
+
+---
+
+## Demo Login Credentials (For Reviewers)
+
+All accounts below are **test credentials only** and are seeded idempotently by running `npm run seed:demo` inside `/backend`:
+
+| Role | Name | Email (Username) | Password | Purpose / What to Test |
+| --- | --- | --- | --- | --- |
+| **Admin** | System Administrator | `admin@lesstaxi.com` | `Admin@1234` | Manage employees (`/admin/dashboard`, add/edit/view/deactivate), view Single & All-Employees monthly reports (`/admin/reports`), view OT hours, export CSV & multi-sheet Excel (`.xlsx`) |
+| **Employee** | Kasun Perera | `employee@lesstaxi.com` | `Employee@1234` | Daily Check In / Check Out (`/employee/dashboard`), view multi-session & OT attendance history (`/employee/history` — sample records seeded in Dec 2026 & Jan 2027), update name/phone/password (`/employee/profile`) |
+| **Employee (First-Login Demo)** | Nimali Silva | `new.employee@lesstaxi.com` | `Temp@1234` | Account has `mustChangePassword: true` — signing in forces a password change at `/change-password` before granting access to `/employee/dashboard` |
+
+> **Tip for testing Admin-created accounts:** Sign in as **Admin**, open **Add Employee** (`/admin/employees/new`), create a new employee, copy the one-time generated temporary password from the confirmation banner, sign out, and sign in with that new employee's email and temporary password.
 
 ---
 
@@ -169,20 +183,13 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Sample Credentials & User Flow
 
-### Default Seeded Test Accounts
-Created idempotently by running `npm run seed:demo` inside `/backend` (test credentials only):
-
-| Role | Email | Password | Notes |
-| --- | --- | --- | --- |
-| **Admin** | `admin@lesstaxi.com` | `Admin@1234` | Full access to `/admin/dashboard`, Employee CRUD, and `/admin/reports` |
-| **Employee** | `employee@lesstaxi.com` | `Employee@1234` | Ready-to-use employee account with sample multi-session attendance records |
-| **Employee (First-Login Demo)** | `new.employee@lesstaxi.com` | `Temp@1234` | Has `mustChangePassword: true` to test the mandatory `/change-password` flow |
+See **[Demo Login Credentials (For Reviewers)](#demo-login-credentials-for-reviewers)** above for the full table of test Admin and Employee accounts seeded via `npm run seed:demo`.
 
 ### Employee Onboarding Flow (Admin-Created)
-1. Sign in as **Admin** at `/login`.
+1. Sign in as **Admin** (`admin@lesstaxi.com` / `Admin@1234`) at `/login`.
 2. Navigate to **Add Employee** (`/admin/employees/new`) and create an employee.
 3. Copy the one-time **Temporary Password** displayed in the confirmation banner.
-4. Sign in as the **Employee** at `/login` using their email and temporary password.
+4. Sign out and sign in as the **Employee** at `/login` using their email and temporary password.
 5. Complete the mandatory password update at `/change-password` to access `/employee/dashboard`.
 
 ---
