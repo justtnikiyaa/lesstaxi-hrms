@@ -1,7 +1,7 @@
 import { Schema, model } from 'mongoose';
 import { getNextSequence } from './Counter';
 
-export const USER_ROLES = ['admin', 'employee'] as const;
+export const USER_ROLES = ['super_admin', 'admin', 'employee'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
 export interface IUser {
@@ -57,7 +57,7 @@ const userSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: { values: USER_ROLES, message: 'Role must be either admin or employee' },
+      enum: { values: USER_ROLES, message: 'Role must be super_admin, admin, or employee' },
       default: 'employee',
       required: true,
     },

@@ -52,7 +52,7 @@ async function ensureUser(params: {
   department: string;
   designation: string;
   hourlyRate?: number;
-  role: 'admin' | 'employee';
+  role: 'super_admin' | 'admin' | 'employee';
   password: string;
   mustChangePassword: boolean;
 }) {
@@ -94,7 +94,19 @@ async function seedDemo(): Promise<void> {
   await connectDB(mongoUri);
 
   try {
-    // 1. Ensure default Admin account
+    // 1. Ensure Super Admin account (can create/manage Admin accounts)
+    await ensureUser({
+      fullName: (process.env.SEED_SUPER_ADMIN_NAME ?? 'Super Administrator').trim(),
+      email: process.env.SEED_SUPER_ADMIN_EMAIL ?? 'superadmin@lesstaxi.com',
+      phone: '+94 77 000 0001',
+      department: 'Administration',
+      designation: 'Super Administrator',
+      role: 'super_admin',
+      password: process.env.SEED_SUPER_ADMIN_PASSWORD ?? 'SuperAdmin@1234',
+      mustChangePassword: false,
+    });
+
+    // 2. Ensure default Admin account
     await ensureUser({
       fullName: (process.env.SEED_ADMIN_NAME ?? 'System Administrator').trim(),
       email: process.env.SEED_ADMIN_EMAIL ?? 'admin@lesstaxi.com',

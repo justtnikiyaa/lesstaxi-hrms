@@ -1,6 +1,6 @@
 import jwt, { SignOptions } from 'jsonwebtoken';
 import { env } from '../config/env';
-import { UserRole } from '../models';
+import { USER_ROLES, UserRole } from '../models';
 
 export interface AuthTokenPayload {
   userId: string;
@@ -25,9 +25,10 @@ export function verifyAccessToken(token: string): AuthTokenPayload {
     typeof decoded !== 'object' ||
     decoded === null ||
     typeof decoded.userId !== 'string' ||
-    (decoded.role !== 'admin' && decoded.role !== 'employee')
+    typeof decoded.role !== 'string' ||
+    !USER_ROLES.includes(decoded.role as UserRole)
   ) {
     throw new Error('Invalid token payload');
   }
-  return { userId: decoded.userId, role: decoded.role };
+  return { userId: decoded.userId, role: decoded.role as UserRole };
 }

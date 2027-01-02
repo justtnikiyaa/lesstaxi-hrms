@@ -19,8 +19,8 @@ import {
 
 const router = Router();
 
-// Every employee management endpoint is restricted to authenticated admins.
-router.use(authenticate, requirePasswordChanged, requireRole('admin'));
+// Every employee management endpoint is restricted to authenticated admins and super admins.
+router.use(authenticate, requirePasswordChanged, requireRole('super_admin', 'admin'));
 
 router.post('/', validate(createEmployeeSchema), createEmployee);
 router.get('/', validate(listEmployeesQuerySchema, 'query'), listEmployees);

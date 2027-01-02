@@ -17,7 +17,7 @@ import {
 
 const router = Router();
 
-router.use(authenticate, requirePasswordChanged, requireRole('admin'));
+router.use(authenticate, requirePasswordChanged, requireRole('super_admin', 'admin'));
 
 router.get('/dashboard', validate(emptyQuerySchema, 'query'), getAdminDashboardStats);
 
