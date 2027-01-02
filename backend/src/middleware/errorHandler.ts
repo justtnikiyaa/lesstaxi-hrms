@@ -116,7 +116,12 @@ export function errorHandler(
     return;
   }
 
-  console.error('Unhandled error:', err);
+  // Log only concise error info in production to avoid leaking sensitive payloads in logs.
+  if (process.env.NODE_ENV === 'production') {
+    console.error('Unhandled error:', err instanceof Error ? err.message : 'Unknown error');
+  } else {
+    console.error('Unhandled error:', err);
+  }
   sendErrorResponse(res, 500, {
     code: 'INTERNAL_ERROR',
     message: 'An unexpected error occurred',

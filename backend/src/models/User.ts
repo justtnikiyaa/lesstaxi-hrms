@@ -69,6 +69,13 @@ const userSchema = new Schema<IUser>(
         return ret;
       },
     },
+    toObject: {
+      transform: (_doc, ret: Record<string, unknown>) => {
+        delete ret.passwordHash;
+        delete ret.__v;
+        return ret;
+      },
+    },
   },
 );
 

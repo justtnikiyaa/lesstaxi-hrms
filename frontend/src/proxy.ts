@@ -39,8 +39,8 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Already logged in -> skip login/root
-  if (isLoginRoute || isRootRoute) {
+  // Already logged in -> skip login, root, and forced-reset screen once password is set
+  if (isLoginRoute || isRootRoute || isChangePasswordRoute) {
     return NextResponse.redirect(new URL(getDashboardPath(payload.role), request.url));
   }
 

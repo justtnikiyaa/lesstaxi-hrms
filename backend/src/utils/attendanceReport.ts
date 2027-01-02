@@ -1,7 +1,8 @@
-import ExcelJS from 'exceljs';
+import writeXlsxFile, { type Row } from 'write-excel-file/node';
 import { env } from '../config/env';
 import { Attendance, User } from '../models';
 import { getMonthDateRange } from './attendance';
+import { escapeSpreadsheetFormula } from './sanitize';
 
 export interface EmployeeDailySessionDetail {
   id: string;
@@ -281,50 +282,25 @@ export async function buildAllEmployeesMonthlyReport(params: {
   };
 }
 
-function styleHeaderRow(row: ExcelJS.Row): void {
-  row.height = 24;
-  row.eachCell((cell) => {
-    cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
-    cell.fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: 'FF0F172A' },
-    };
-    cell.alignment = { vertical: 'middle', horizontal: 'left' };
-    cell.border = {
-      top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-      bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-      left: { style: 'thin', color: { argb: 'FF334155' } },
-      right: { style: 'thin', color: { argb: 'FF334155' } },
-    };
-  });
+function headerCell(value: string, align: 'left' | 'right' = 'left') {
+  return {
+    type: String,
+    value,
+    fontWeight: 'bold' as const,
+    textColor: '#FFFFFF',
+    backgroundColor: '#0F172A',
+    align,
+    alignVertical: 'center' as const,
+  };
 }
 
-function applyDataRowStyle(row: ExcelJS.Row, isZebra: boolean): void {
-  row.height = 20;
-  row.eachCell((cell) => {
-    cell.font = { size: 10, color: { argb: 'FF0F172A' } };
-    if (isZebra) {
-      cell.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FFF8FAFC' },
-      };
-    }
-    cell.alignment = { vertical: 'middle' };
-    cell.border = {
-      bottom: { style: 'hair', color: { argb: 'FFE2E8F0' } },
-    };
-  });
+function safeStr(value: string): string {
+  return escapeSpreadsheetFormula(value);
 }
 
 export async function buildAllEmployeesExcelBuffer(
   report: AllEmployeesMonthlyReport,
 ): Promise<Buffer> {
-  const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'LessTaxi HRMS';
-  workbook.created = new Date();
-
   const monthName = MONTH_NAMES[report.period.month - 1] ?? `Month ${report.period.month}`;
   const periodTitle = `${monthName} ${report.period.year}`;
   const generatedAt = new Intl.DateTimeFormat('en-US', {
@@ -336,172 +312,189 @@ export async function buildAllEmployeesExcelBuffer(
   // =========================================================================
   // Sheet 1: Monthly Summary (All Employees)
   // =========================================================================
-  const summarySheet = workbook.addWorksheet('Monthly Summary', {
-    views: [{ state: 'frozen', ySplit: 4 }],
-  });
-
-  summarySheet.mergeCells('A1:L1');
-  const titleCell = summarySheet.getCell('A1');
-  titleCell.value = `LessTaxi HRMS - All Employees Attendance Report (${periodTitle})`;
-  titleCell.font = { bold: true, size: 14, color: { argb: 'FF0F172A' } };
-  summarySheet.getRow(1).height = 26;
-
-  summarySheet.mergeCells('A2:L2');
-  const subtitleCell = summarySheet.getCell('A2');
-  subtitleCell.value = `Period: ${report.period.startDate} to ${report.period.endDate} | Standard Day: ${report.standardDailyHours}h | Timezone: ${env.appTimezone} | Generated: ${generatedAt}`;
-  subtitleCell.font = { size: 10, italic: true, color: { argb: 'FF475569' } };
-  summarySheet.getRow(2).height = 18;
-
-  summarySheet.columns = [
-    { key: 'employeeId', width: 14 },
-    { key: 'fullName', width: 24 },
-    { key: 'email', width: 28 },
-    { key: 'department', width: 18 },
-    { key: 'designation', width: 22 },
-    { key: 'status', width: 12 },
-    { key: 'daysWorked', width: 13 },
-    { key: 'totalSessions', width: 14 },
-    { key: 'openSessions', width: 14 },
-    { key: 'regularHours', width: 15 },
-    { key: 'overtimeHours', width: 16 },
-    { key: 'totalHours', width: 15 },
+  const summaryRows: Row[] = [
+    [
+      {
+        type: String,
+        value: `LessTaxi HRMS - All Employees Attendance Report (${periodTitle})`,
+        fontWeight: 'bold',
+        fontSize: 13,
+        textColor: '#0F172A',
+        columnSpan: 12,
+      },
+    ],
+    [
+      {
+        type: String,
+        value: `Period: ${report.period.startDate} to ${report.period.endDate} | Standard Day: ${report.standardDailyHours}h | Timezone: ${env.appTimezone} | Generated: ${generatedAt}`,
+        fontStyle: 'italic',
+        fontSize: 10,
+        textColor: '#475569',
+        columnSpan: 12,
+      },
+    ],
+    [],
+    [
+      headerCell('Employee ID'),
+      headerCell('Full Name'),
+      headerCell('Email'),
+      headerCell('Department'),
+      headerCell('Designation'),
+      headerCell('Status'),
+      headerCell('Days Worked', 'right'),
+      headerCell('Sessions', 'right'),
+      headerCell('Open Sessions', 'right'),
+      headerCell('Regular Hours', 'right'),
+      headerCell(`OT Hours (>${report.standardDailyHours}h)`, 'right'),
+      headerCell('Total Hours', 'right'),
+    ],
   ];
-
-  const summaryHeader = summarySheet.getRow(4);
-  summaryHeader.values = [
-    'Employee ID',
-    'Full Name',
-    'Email',
-    'Department',
-    'Designation',
-    'Status',
-    'Days Worked',
-    'Sessions',
-    'Open Sessions',
-    'Regular Hours',
-    `OT Hours (>${report.standardDailyHours}h)`,
-    'Total Hours',
-  ];
-  styleHeaderRow(summaryHeader);
-  ['G', 'H', 'I', 'J', 'K', 'L'].forEach((col) => {
-    summarySheet.getCell(`${col}4`).alignment = { vertical: 'middle', horizontal: 'right' };
-  });
 
   report.employees.forEach((item, index) => {
-    const row = summarySheet.addRow([
-      item.employee.employeeId,
-      item.employee.fullName,
-      item.employee.email,
-      item.employee.department,
-      item.employee.designation,
-      item.employee.isActive ? 'Active' : 'Inactive',
-      item.daysWorked,
-      item.totalSessions,
-      item.openSessionsCount,
-      item.regularHours,
-      item.overtimeHours,
-      item.totalHours,
+    const bg = index % 2 === 1 ? '#F8FAFC' : undefined;
+    summaryRows.push([
+      { type: String, value: safeStr(item.employee.employeeId), backgroundColor: bg },
+      { type: String, value: safeStr(item.employee.fullName), backgroundColor: bg },
+      { type: String, value: safeStr(item.employee.email), backgroundColor: bg },
+      { type: String, value: safeStr(item.employee.department), backgroundColor: bg },
+      { type: String, value: safeStr(item.employee.designation), backgroundColor: bg },
+      {
+        type: String,
+        value: item.employee.isActive ? 'Active' : 'Inactive',
+        backgroundColor: bg,
+      },
+      { type: Number, value: item.daysWorked, align: 'right', backgroundColor: bg },
+      { type: Number, value: item.totalSessions, align: 'right', backgroundColor: bg },
+      { type: Number, value: item.openSessionsCount, align: 'right', backgroundColor: bg },
+      {
+        type: Number,
+        value: item.regularHours,
+        format: '0.00',
+        align: 'right',
+        backgroundColor: bg,
+      },
+      {
+        type: Number,
+        value: item.overtimeHours,
+        format: '0.00',
+        align: 'right',
+        fontWeight: item.overtimeHours > 0 ? 'bold' : undefined,
+        textColor: item.overtimeHours > 0 ? '#B45309' : '#0F172A',
+        backgroundColor: bg,
+      },
+      {
+        type: Number,
+        value: item.totalHours,
+        format: '0.00',
+        align: 'right',
+        fontWeight: 'bold',
+        backgroundColor: bg,
+      },
     ]);
-    applyDataRowStyle(row, index % 2 === 1);
-    row.getCell(7).alignment = { vertical: 'middle', horizontal: 'right' };
-    row.getCell(8).alignment = { vertical: 'middle', horizontal: 'right' };
-    row.getCell(9).alignment = { vertical: 'middle', horizontal: 'right' };
-    row.getCell(10).numFmt = '0.00';
-    row.getCell(11).numFmt = '0.00';
-    row.getCell(12).numFmt = '0.00';
-    if (item.overtimeHours > 0) {
-      row.getCell(11).font = { bold: true, size: 10, color: { argb: 'FFB45309' } };
-    }
-    row.getCell(12).font = { bold: true, size: 10, color: { argb: 'FF0F172A' } };
   });
 
-  const totalRow = summarySheet.addRow([
-    'TOTAL',
-    `${report.totals.totalEmployees} Employees (${report.totals.employeesWithAttendance} with records)`,
-    '',
-    '',
-    '',
-    '',
-    report.totals.totalDaysWorked,
-    report.totals.totalSessions,
-    report.totals.openSessionsCount,
-    report.totals.regularHours,
-    report.totals.overtimeHours,
-    report.totals.totalHours,
+  summaryRows.push([
+    { type: String, value: 'TOTAL', fontWeight: 'bold', backgroundColor: '#FEF3C7' },
+    {
+      type: String,
+      value: `${report.totals.totalEmployees} Employees (${report.totals.employeesWithAttendance} with records)`,
+      fontWeight: 'bold',
+      backgroundColor: '#FEF3C7',
+      columnSpan: 5,
+    },
+    null,
+    null,
+    null,
+    null,
+    {
+      type: Number,
+      value: report.totals.totalDaysWorked,
+      fontWeight: 'bold',
+      align: 'right',
+      backgroundColor: '#FEF3C7',
+    },
+    {
+      type: Number,
+      value: report.totals.totalSessions,
+      fontWeight: 'bold',
+      align: 'right',
+      backgroundColor: '#FEF3C7',
+    },
+    {
+      type: Number,
+      value: report.totals.openSessionsCount,
+      fontWeight: 'bold',
+      align: 'right',
+      backgroundColor: '#FEF3C7',
+    },
+    {
+      type: Number,
+      value: report.totals.regularHours,
+      format: '0.00',
+      fontWeight: 'bold',
+      align: 'right',
+      backgroundColor: '#FEF3C7',
+    },
+    {
+      type: Number,
+      value: report.totals.overtimeHours,
+      format: '0.00',
+      fontWeight: 'bold',
+      align: 'right',
+      textColor: report.totals.overtimeHours > 0 ? '#B45309' : '#0F172A',
+      backgroundColor: '#FEF3C7',
+    },
+    {
+      type: Number,
+      value: report.totals.totalHours,
+      format: '0.00',
+      fontWeight: 'bold',
+      align: 'right',
+      backgroundColor: '#FEF3C7',
+    },
   ]);
-  totalRow.height = 24;
-  totalRow.eachCell((cell, colNum) => {
-    cell.font = { bold: true, size: 11, color: { argb: 'FF0F172A' } };
-    cell.fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: 'FFFEF3C7' },
-    };
-    cell.border = {
-      top: { style: 'medium', color: { argb: 'FF0F172A' } },
-      bottom: { style: 'medium', color: { argb: 'FF0F172A' } },
-    };
-    if (colNum >= 7) {
-      cell.alignment = { vertical: 'middle', horizontal: 'right' };
-    }
-    if (colNum >= 10) {
-      cell.numFmt = '0.00';
-    }
-  });
 
   // =========================================================================
   // Sheet 2: Daily Attendance Details (All Employees)
   // =========================================================================
-  const detailSheet = workbook.addWorksheet('Daily Attendance', {
-    views: [{ state: 'frozen', ySplit: 4 }],
-  });
-
-  detailSheet.mergeCells('A1:K1');
-  const detailTitle = detailSheet.getCell('A1');
-  detailTitle.value = `LessTaxi HRMS - Daily Attendance Sessions (${periodTitle})`;
-  detailTitle.font = { bold: true, size: 14, color: { argb: 'FF0F172A' } };
-  detailSheet.getRow(1).height = 26;
-
-  detailSheet.mergeCells('A2:K2');
-  const detailSubtitle = detailSheet.getCell('A2');
-  detailSubtitle.value = `All check-in/check-out sessions per employee for ${report.period.startDate} to ${report.period.endDate} (${env.appTimezone})`;
-  detailSubtitle.font = { size: 10, italic: true, color: { argb: 'FF475569' } };
-  detailSheet.getRow(2).height = 18;
-
-  detailSheet.columns = [
-    { key: 'employeeId', width: 14 },
-    { key: 'fullName', width: 22 },
-    { key: 'department', width: 18 },
-    { key: 'date', width: 14 },
-    { key: 'sessions', width: 52 },
-    { key: 'sessionCount', width: 12 },
-    { key: 'hasOpen', width: 14 },
-    { key: 'regularHours', width: 14 },
-    { key: 'overtimeHours', width: 14 },
-    { key: 'totalFormatted', width: 15 },
-    { key: 'totalHours', width: 14 },
+  const detailRows: Row[] = [
+    [
+      {
+        type: String,
+        value: `LessTaxi HRMS - Daily Attendance Sessions (${periodTitle})`,
+        fontWeight: 'bold',
+        fontSize: 13,
+        textColor: '#0F172A',
+        columnSpan: 11,
+      },
+    ],
+    [
+      {
+        type: String,
+        value: `All check-in/check-out sessions per employee for ${report.period.startDate} to ${report.period.endDate} (${env.appTimezone})`,
+        fontStyle: 'italic',
+        fontSize: 10,
+        textColor: '#475569',
+        columnSpan: 11,
+      },
+    ],
+    [],
+    [
+      headerCell('Employee ID'),
+      headerCell('Full Name'),
+      headerCell('Department'),
+      headerCell('Date'),
+      headerCell('Sessions (Check In - Check Out)'),
+      headerCell('Sessions', 'right'),
+      headerCell('Open Session'),
+      headerCell('Regular Hours', 'right'),
+      headerCell('OT Hours', 'right'),
+      headerCell('Daily Total'),
+      headerCell('Total Hours', 'right'),
+    ],
   ];
 
-  const detailHeader = detailSheet.getRow(4);
-  detailHeader.values = [
-    'Employee ID',
-    'Full Name',
-    'Department',
-    'Date',
-    'Sessions (Check In - Check Out)',
-    'Sessions',
-    'Open Session',
-    'Regular Hours',
-    'OT Hours',
-    'Daily Total',
-    'Total Hours',
-  ];
-  styleHeaderRow(detailHeader);
-  ['F', 'H', 'I', 'K'].forEach((col) => {
-    detailSheet.getCell(`${col}4`).alignment = { vertical: 'middle', horizontal: 'right' };
-  });
-
-  let detailRowIdx = 0;
+  let detailCount = 0;
   for (const item of report.employees) {
     for (const day of item.dailyRecords) {
       const sessionsSummary = day.sessions
@@ -513,41 +506,94 @@ export async function buildAllEmployeesExcelBuffer(
         })
         .join(' | ');
 
-      const row = detailSheet.addRow([
-        item.employee.employeeId,
-        item.employee.fullName,
-        item.employee.department,
-        day.date,
-        sessionsSummary,
-        day.sessions.length,
-        day.hasOpenSession ? 'Yes' : 'No',
-        day.regularHours,
-        day.overtimeHours,
-        formatDurationMinutes(day.totalMinutes),
-        day.totalHours,
+      const bg = detailCount % 2 === 1 ? '#F8FAFC' : undefined;
+      detailRows.push([
+        { type: String, value: safeStr(item.employee.employeeId), backgroundColor: bg },
+        { type: String, value: safeStr(item.employee.fullName), backgroundColor: bg },
+        { type: String, value: safeStr(item.employee.department), backgroundColor: bg },
+        { type: String, value: day.date, backgroundColor: bg },
+        { type: String, value: safeStr(sessionsSummary), wrap: true, backgroundColor: bg },
+        { type: Number, value: day.sessions.length, align: 'right', backgroundColor: bg },
+        { type: String, value: day.hasOpenSession ? 'Yes' : 'No', backgroundColor: bg },
+        {
+          type: Number,
+          value: day.regularHours,
+          format: '0.00',
+          align: 'right',
+          backgroundColor: bg,
+        },
+        {
+          type: Number,
+          value: day.overtimeHours,
+          format: '0.00',
+          align: 'right',
+          fontWeight: day.overtimeHours > 0 ? 'bold' : undefined,
+          textColor: day.overtimeHours > 0 ? '#B45309' : '#0F172A',
+          backgroundColor: bg,
+        },
+        { type: String, value: formatDurationMinutes(day.totalMinutes), backgroundColor: bg },
+        {
+          type: Number,
+          value: day.totalHours,
+          format: '0.00',
+          align: 'right',
+          fontWeight: 'bold',
+          backgroundColor: bg,
+        },
       ]);
-
-      applyDataRowStyle(row, detailRowIdx % 2 === 1);
-      row.getCell(5).alignment = { vertical: 'middle', wrapText: true };
-      row.getCell(6).alignment = { vertical: 'middle', horizontal: 'right' };
-      row.getCell(8).numFmt = '0.00';
-      row.getCell(9).numFmt = '0.00';
-      row.getCell(11).numFmt = '0.00';
-      if (day.overtimeHours > 0) {
-        row.getCell(9).font = { bold: true, size: 10, color: { argb: 'FFB45309' } };
-      }
-      detailRowIdx += 1;
+      detailCount += 1;
     }
   }
 
-  if (detailRowIdx === 0) {
-    detailSheet.mergeCells('A5:K5');
-    const emptyCell = detailSheet.getCell('A5');
-    emptyCell.value = `No attendance records were logged for ${periodTitle}.`;
-    emptyCell.font = { italic: true, size: 10, color: { argb: 'FF64748B' } };
-    detailSheet.getRow(5).height = 24;
+  if (detailCount === 0) {
+    detailRows.push([
+      {
+        type: String,
+        value: `No attendance records were logged for ${periodTitle}.`,
+        fontStyle: 'italic',
+        textColor: '#64748B',
+        columnSpan: 11,
+      },
+    ]);
   }
 
-  const arrayBuffer = await workbook.xlsx.writeBuffer();
-  return Buffer.from(arrayBuffer);
+  return writeXlsxFile([
+    {
+      sheet: 'Monthly Summary',
+      data: summaryRows,
+      stickyRowsCount: 4,
+      columns: [
+        { width: 14 },
+        { width: 24 },
+        { width: 28 },
+        { width: 18 },
+        { width: 22 },
+        { width: 12 },
+        { width: 13 },
+        { width: 12 },
+        { width: 14 },
+        { width: 15 },
+        { width: 16 },
+        { width: 15 },
+      ],
+    },
+    {
+      sheet: 'Daily Attendance',
+      data: detailRows,
+      stickyRowsCount: 4,
+      columns: [
+        { width: 14 },
+        { width: 22 },
+        { width: 18 },
+        { width: 14 },
+        { width: 52 },
+        { width: 12 },
+        { width: 14 },
+        { width: 14 },
+        { width: 14 },
+        { width: 15 },
+        { width: 14 },
+      ],
+    },
+  ]).toBuffer();
 }

@@ -45,10 +45,12 @@ export function getAverageDailyHours(totalHours: number, totalDaysWorked: number
 }
 
 function escapeCsvCell(value: string): string {
-  if (/[",\n]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
+  // Neutralize CSV formula injection (CWE-1236) before RFC 4180 quoting.
+  const neutralized = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  if (/[",\n]/.test(neutralized)) {
+    return `"${neutralized.replace(/"/g, '""')}"`;
   }
-  return value;
+  return neutralized;
 }
 
 /**

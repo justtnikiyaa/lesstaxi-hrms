@@ -74,7 +74,10 @@ export async function proxyBackendRequest(path: string, options: ProxyOptions = 
     }
 
     const payload = await backendRes.json();
-    return NextResponse.json(payload, { status: backendRes.status });
+    return NextResponse.json(payload, {
+      status: backendRes.status,
+      headers: { 'Cache-Control': 'no-store' },
+    });
   } catch {
     return createErrorResponse(
       503,
