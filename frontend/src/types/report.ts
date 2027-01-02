@@ -56,3 +56,37 @@ export interface MonthlyAttendanceReportData {
   dailyRecords: ReportDailyRecord[];
   summary: ReportSummary;
 }
+
+export interface AllEmployeesSummaryRow {
+  employee: ReportEmployee;
+  daysWorked: number;
+  totalSessions: number;
+  openSessionsCount: number;
+  totalMinutes: number;
+  totalHours: number;
+  regularMinutes: number;
+  regularHours: number;
+  overtimeMinutes: number;
+  overtimeHours: number;
+}
+
+export interface AllEmployeesTotals {
+  totalEmployees: number;
+  employeesWithAttendance: number;
+  totalDaysWorked: number;
+  totalSessions: number;
+  openSessionsCount: number;
+  totalMinutes: number;
+  totalHours: number;
+  regularMinutes: number;
+  regularHours: number;
+  overtimeMinutes: number;
+  overtimeHours: number;
+}
+
+export interface AllEmployeesReportSummaryData {
+  period: ReportPeriod;
+  standardDailyHours: number;
+  employees: AllEmployeesSummaryRow[];
+  totals: AllEmployeesTotals;
+}

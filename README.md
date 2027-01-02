@@ -17,7 +17,7 @@ A full-stack HR & Attendance Management System built for **LessTaxi**, featuring
 - **Employee Directory (`/admin/dashboard`)**: Summary metrics, debounced search by name, active/inactive status filters, and quick actions (View, Edit, Deactivate/Activate).
 - **Employee Onboarding (`/admin/employees/new`)**: Auto-generates immutable sequential IDs (`EMP0001`, `EMP0002`, ...) and a 10-character temporary password displayed once in a copyable banner.
 - **Employee Profile & Editing (`/admin/employees/[id]`, `/admin/employees/[id]/edit`)**: Full profile overview, status management, and direct link to that employee's monthly attendance report.
-- **Monthly Attendance Reports (`/admin/reports`)**: Select any employee (including deactivated employees for historical audits) and month to view daily check-in/check-out sessions, open-session warnings, regular vs. **overtime (OT) hours** (beyond configurable daily standard, default 8h/day), monthly total hours, and one-click **CSV export**.
+- **Monthly Attendance Reports (`/admin/reports`)**: View either a **Single Employee** breakdown or an **All Employees** team overview by month, showing daily check-in/check-out sessions, open-session warnings, regular vs. **overtime (OT) hours** (beyond configurable daily standard, default 8h/day), monthly total hours, single-employee **CSV export**, and full-company **multi-sheet Excel (`.xlsx`) export** (`Monthly Summary` + `Daily Attendance` sheets).
 
 ### Employee Portal (`/employee/*`)
 - **Shared Employee Navbar**: Responsive top navigation bar linking **Dashboard** (`/employee/dashboard`) and **Attendance History** (`/employee/history`).
@@ -207,7 +207,9 @@ Base URL: `/api`
 | | `POST` | `/api/attendance/check-out` | Employee | Close active attendance session |
 | | `GET` | `/api/attendance/today` | Employee | Get today's sessions & status |
 | | `GET` | `/api/attendance/history` | Employee | Get attendance history (`?month=YYYY-MM` or `?startDate=&endDate=&limit=`) |
-| **Reports** | `GET` | `/api/reports/attendance` | Admin | Monthly employee report (`?employeeId=&month=&year=`) |
+| **Reports** | `GET` | `/api/reports/attendance` | Admin | Monthly single-employee report (`?employeeId=&month=&year=`) |
+| | `GET` | `/api/reports/attendance/summary` | Admin | Monthly all-employees summary (`?month=&year=&status=all\|active\|inactive`) |
+| | `GET` | `/api/reports/attendance/export` | Admin | Download all-employees multi-sheet Excel (`.xlsx`) workbook (`?month=&year=&status=`) |
 
 ---
 
